@@ -566,7 +566,22 @@
                     <input type="text" id="gasKeyInput" placeholder="예: haenaegi-2026-secret" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-xs font-mono text-slate-900 focus:border-blue-500 focus:bg-white outline-none">
                 </div>
 
-                <div class="flex gap-2">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-1">
+                    <button type="button" onclick="saveGasUrl()" class="py-2 px-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition active:scale-95">
+                        연동 URL 저장
+                    </button>
+                    <button type="button" onclick="copyGasScript()" class="py-2 px-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold transition active:scale-95">
+                        📋 앱 스크립트 복사
+                    </button>
+                    <button type="button" onclick="resetGasUrlToDefault()" class="py-2 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition active:scale-95">
+                        기본값 복원
+                    </button>
+                    <button type="button" onclick="clearGasUrl()" class="py-2 px-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-xs font-bold transition active:scale-95">
+                        연동 해제
+                    </button>
+                </div>
+
+                <div class="flex gap-2 pt-1">
                     <input type="text" id="newVehicleInput" placeholder="예: 모닝(5494), 스타리아(1234)" class="flex-1 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-xs text-slate-900 focus:border-blue-500 focus:bg-white outline-none">
                     <button type="button" onclick="addVehicle()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition active:scale-95">추가</button>
                 </div>
