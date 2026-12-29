@@ -1,0 +1,2613 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>해내기보호작업장 - 통합 출장, 납품, 차량관리 매니저</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- QRCode 생성 라이브러리 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- Google Fonts: Inter & Noto Sans KR -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans KR"', 'Inter', 'sans-serif'],
+                    },
+                }
+            }
+        };
+    </script>
+    <style>
+        /* 가로 스크롤바 숨김 */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* 모던 매니저 보고서 공식 테이블 스타일 */
+        .report-paper {
+            background: #ffffff;
+            color: #0f172a;
+        }
+        .report-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11.5px;
+            color: #1e293b;
+            background: #ffffff;
+        }
+        .report-table thead th {
+            background-color: #f8fafc;
+            color: #334155;
+            font-weight: 700;
+            font-size: 11px;
+            padding: 8px 8px;
+            text-align: center;
+            vertical-align: middle;
+            border-top: 2px solid #0f172a;
+            border-bottom: 1px solid #cbd5e1;
+            border-left: 1px solid #e2e8f0;
+            border-right: 1px solid #e2e8f0;
+            white-space: nowrap;
+        }
+        .report-table thead tr:nth-child(2) th {
+            border-top: 1px solid #e2e8f0;
+            background-color: #f1f5f9;
+            padding: 5px 6px;
+            font-size: 10.5px;
+        }
+        .report-table tbody td {
+            padding: 8px 8px;
+            text-align: center;
+            vertical-align: middle;
+            border-bottom: 1px solid #e2e8f0;
+            border-left: 1px solid #f1f5f9;
+            border-right: 1px solid #f1f5f9;
+            line-height: 1.45;
+            word-break: keep-all;
+        }
+        .report-table tbody tr:hover td {
+            background-color: #f8fafc;
+        }
+        .report-table tbody tr:last-child td {
+            border-bottom: 1.5px solid #94a3b8;
+        }
+        .report-cell-car {
+            background-color: #f8fafc !important;
+            font-weight: 700;
+            color: #0f172a;
+            border-right: 1px solid #cbd5e1 !important;
+        }
+        .report-cell-summary {
+            background-color: #f8fafc !important;
+            border-left: 1px solid #e2e8f0 !important;
+        }
+        .report-multiline {
+            white-space: pre-line;
+            text-align: left !important;
+        }
+        .report-num {
+            font-variant-numeric: tabular-nums;
+            font-family: 'Inter', 'Noto Sans KR', sans-serif;
+        }
+        .approval-table {
+            border-collapse: collapse;
+            font-size: 10.5px;
+            background: #ffffff;
+        }
+        .approval-table th {
+            border: 1px solid #cbd5e1;
+            background-color: #f8fafc;
+            color: #475569;
+            font-weight: 700;
+            text-align: center;
+            vertical-align: middle;
+            padding: 3px 6px;
+        }
+        .approval-table td {
+            border: 1px solid #cbd5e1;
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        /* A4 가로 인쇄 최적화 */
+        @media print {
+            @page {
+                size: A4 landscape;
+                margin: 10mm;
+            }
+            body {
+                background: #ffffff !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            header,
+            nav,
+            #tab-form,
+            #tab-history,
+            #tab-settings,
+            #reportControls,
+            #reportKpiBar,
+            #toast,
+            #confirmModal,
+            #qrModal,
+            #accountModal,
+            #loginBox {
+                display: none !important;
+            }
+            main {
+                max-width: none !important;
+                width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            #tab-report {
+                display: block !important;
+            }
+            #reportPrintArea {
+                background: #ffffff !important;
+                border: none !important;
+                box-shadow: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                overflow: visible !important;
+            }
+            #reportRenderBox {
+                min-width: 0 !important;
+                width: 100% !important;
+                box-shadow: none !important;
+                border: none !important;
+                padding: 0 !important;
+            }
+            .report-table tbody tr:hover td {
+                background-color: transparent !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans antialiased min-h-screen pb-16 selection:bg-blue-100 selection:text-blue-900">
+
+    <!-- 상단 초슬림 고정 헤더 -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xs">
+        <div id="headerInner" class="max-w-lg mx-auto px-3 py-2 flex items-center justify-between transition-all duration-200">
+            <div class="flex items-center gap-2 min-w-0">
+                <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center text-sm shadow-xs shrink-0">
+                    🚐
+                </div>
+                <div class="min-w-0">
+                    <h1 class="text-slate-900 tracking-tight leading-tight">
+                        <span class="block text-[10px] sm:text-[11px] font-bold text-blue-600">해내기보호작업장</span>
+                        <span class="block text-[12px] sm:text-sm font-extrabold">통합 출장, 납품, 차량관리 매니저</span>
+                    </h1>
+                    <div class="flex items-center gap-1.5 text-[10px] text-slate-500 mt-0.5">
+                        <span id="statusDot" class="inline-block w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                        <span id="statusLabel" class="truncate">인증 확인 중...</span>
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" id="authBadgeBtn" onclick="openAccountModal()" class="px-2 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold border border-slate-200 transition active:scale-95 flex items-center gap-1">
+                    <span id="authBadgeIcon">🔐</span>
+                    <span id="authBadgeText" class="max-w-[90px] truncate">로그인</span>
+                </button>
+                <span id="tripMonthBadge" class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 text-[11px] font-bold border border-blue-100">
+                    2026년 12월
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 컨테이너 -->
+    <main id="mainContainer" class="max-w-lg mx-auto px-2.5 pt-2 transition-all duration-200">
+
+        <!-- ========================================== -->
+        <!-- 탭 1: 실시간 기록 입력 폼                     -->
+        <!-- ========================================== -->
+        <section id="tab-form" class="space-y-2">
+            <form id="tripForm" onsubmit="handleFormSubmit(event)" class="space-y-2">
+
+                <!-- 1. 작성자/이동수단 구분 세그먼트 탭 -->
+                <div class="bg-white rounded-xl p-1 shadow-xs border border-slate-200/80 grid grid-cols-3 gap-1">
+                    <button type="button" id="role-company" onclick="setRole('company')" class="role-btn py-1.5 px-1 rounded-lg text-center transition font-bold text-xs bg-blue-600 text-white shadow-xs">
+                        📦 납품·회사차
+                    </button>
+                    <button type="button" id="role-personal" onclick="setRole('personal')" class="role-btn py-1.5 px-1 rounded-lg text-center transition font-semibold text-xs bg-transparent text-slate-600 hover:bg-slate-50">
+                        🚗 자가용
+                    </button>
+                    <button type="button" id="role-passenger" onclick="setRole('passenger')" class="role-btn py-1.5 px-1 rounded-lg text-center transition font-semibold text-xs bg-transparent text-slate-600 hover:bg-slate-50">
+                        🚶 대중, 도보 등
+                    </button>
+                </div>
+
+                <!-- 2. 회사차 운행 및 계기판 섹션 -->
+                <div id="vehicleSection" class="bg-white rounded-xl p-2.5 shadow-xs border border-slate-200/80 space-y-2">
+                    <div id="companyCarSelectWrap" class="space-y-1.5">
+                        <div class="flex items-center gap-1.5">
+                            <select id="vehicleSelect" onchange="handleVehicleChange()" class="flex-1 min-w-0 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:border-blue-500 focus:bg-white outline-none"></select>
+                            <button type="button" onclick="openCameraCapture()" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-bold shadow-xs transition flex items-center gap-1">
+                                <span>📸</span><span>계기판 촬영</span>
+                            </button>
+                            <input type="file" id="dashboardCameraInput" accept="image/*" capture="environment" onchange="handleDashboardPhoto(event)" class="hidden">
+                        </div>
+
+                        <!-- AI 계기판 인식 상태 바 -->
+                        <div id="aiScanStatus" class="hidden rounded-lg bg-indigo-50 border border-indigo-200 px-2.5 py-1.5 flex items-center justify-between gap-2 text-[11px] text-indigo-800 font-medium">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <span id="aiScanSpinner" class="inline-block w-3 h-3 rounded-full border-2 border-indigo-600 border-t-transparent animate-spin shrink-0"></span>
+                                <span id="aiScanMsg" class="truncate">계기판과 부착된 차량명을 인식 중...</span>
+                            </div>
+                        </div>
+
+                        <!-- 구글 시트 최근 계기판 실시간 조회 정보 바 -->
+                        <div id="sheetOdoInfoBar" class="rounded-lg px-2.5 py-1.5 bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2 text-[11px]">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <span id="sheetOdoDot" class="shrink-0 inline-block w-2 h-2 rounded-full bg-slate-300"></span>
+                                <span id="sheetOdoText" class="text-slate-600 truncate">시트 최신 계기판을 불러오는 중...</span>
+                            </div>
+                            <button type="button" id="refreshOdoBtn" onclick="fetchSheetLastOdo(true)" class="shrink-0 px-2 py-0.5 rounded-md bg-white hover:bg-blue-50 text-blue-600 border border-slate-200 text-[10px] font-bold transition active:scale-95">
+                                🔄 시트 조회
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 이전 / 현재 계기판 / 총 주행량 -->
+                    <div class="grid grid-cols-3 gap-1.5 items-end">
+                        <div>
+                            <div class="flex items-center justify-between mb-0.5">
+                                <label for="odoStart" class="text-[10px] font-semibold text-slate-500">이전 (km)</label>
+                                <span id="lastOdoHint" class="text-[9px] text-blue-600 font-bold hidden">시트</span>
+                            </div>
+                            <input type="number" id="odoStart" inputmode="numeric" min="0" placeholder="이전 km" oninput="calculateDistance(); checkOdoGap();" class="w-full rounded-lg border border-slate-300 bg-slate-50 px-2 py-1.5 text-xs font-mono font-semibold text-slate-800 focus:border-blue-500 focus:bg-white outline-none">
+                        </div>
+                        <div>
+                            <label for="odoEnd" class="block text-[10px] font-semibold text-slate-500 mb-0.5">현재 계기판 (km)</label>
+                            <input type="number" id="odoEnd" inputmode="numeric" min="0" placeholder="현재 km" oninput="calculateDistance()" class="w-full rounded-lg border border-slate-300 bg-slate-50 px-2 py-1.5 text-xs font-mono font-semibold text-slate-900 focus:border-blue-500 focus:bg-white outline-none">
+                        </div>
+                        <div>
+                            <label for="distanceKm" class="block text-[10px] font-bold text-blue-600 mb-0.5">총 주행량 (km)</label>
+                            <input type="number" id="distanceKm" inputmode="decimal" step="0.1" min="0" placeholder="0" class="w-full rounded-lg border border-blue-300 bg-blue-50/70 px-2 py-1.5 text-xs font-mono font-bold text-blue-700 text-right focus:border-blue-500 focus:bg-white outline-none">
+                        </div>
+                    </div>
+
+                    <!-- 앞선 운행 누락 의심 자동 감지 및 수동 체크 영역 -->
+                    <div id="odoGapAlertWrap" class="rounded-lg px-2.5 py-1.5 bg-slate-50/80 border border-slate-200/70 transition-colors">
+                        <div class="flex items-center justify-between gap-2">
+                            <label for="missingOdoCheck" class="flex items-center gap-1.5 cursor-pointer select-none min-w-0">
+                                <input type="checkbox" id="missingOdoCheck" onchange="updateOdoGapStyle()" class="w-3.5 h-3.5 rounded border-slate-300 text-amber-600 focus:ring-amber-500">
+                                <span id="missingOdoLabel" class="text-[11px] font-semibold text-slate-600 truncate">앞선 운행 기록 누락 의심 표시</span>
+                            </label>
+                            <span id="odoGapBadge" class="hidden shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800"></span>
+                        </div>
+                        <p id="odoGapDesc" class="hidden text-[10px] text-amber-800 mt-1 leading-snug"></p>
+                    </div>
+                </div>
+
+                <!-- 3. 출장 기본 정보 -->
+                <div class="bg-white rounded-xl p-2.5 shadow-xs border border-slate-200/80 space-y-2">
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label for="tripDate" class="block text-[10px] font-semibold text-slate-500 mb-0.5">날짜 <span class="text-red-500">*</span></label>
+                            <input type="date" id="tripDate" required onchange="updateMonthBadge()" class="w-full rounded-lg border border-slate-300 bg-slate-50 px-2 py-1.5 text-xs font-medium text-slate-900 focus:border-blue-500 focus:bg-white outline-none">
+                        </div>
+                        <div>
+                            <label for="userNameSelect" class="block text-[10px] font-semibold text-slate-500 mb-0.5">성명(인증 작성자)</label>
+                            <select id="userNameSelect" disabled class="w-full rounded-lg border border-slate-200 bg-slate-100 px-2 py-1.5 text-xs font-bold text-slate-700 outline-none cursor-not-allowed"></select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <div class="flex items-center justify-between mb-0.5">
+                                <label for="startTime" class="text-[10px] font-semibold text-slate-500">출발 <span class="text-red-500">*</span></label>
+                                <button type="button" onclick="setNowTime('startTime')" class="text-[10px] text-blue-600 font-bold">현재</button>
+                            </div>
+                            <input type="time" id="startTime" required class="w-full rounded-lg border border-slate-300 bg-slate-50 px-2 py-1.5 text-xs text-slate-900 focus:border-blue-500 focus:bg-white outline-none">
+                        </div>
+                        <div>
+                            <div class="flex items-center justify-between mb-0.5">
+                                <label for="endTime" class="text-[10px] font-semibold text-slate-500">종료 <span class="text-red-500">*</span></label>
+                                <button type="button" onclick="setNowTime('endTime')" class="text-[10px] text-blue-600 font-bold">현재</button>
+                            </div>
+                            <input type="time" id="endTime" required class="w-full rounded-lg border border-slate-300 bg-slate-50 px-2 py-1.5 text-xs text-slate-900 focus:border-blue-500 focus:bg-white outline-none">
+                        </div>
+                    </div>
+
+                    <!-- 업무 구분 -->
+                    <div class="grid grid-cols-3 gap-1.5 pt-0.5">
+                        <button type="button" onclick="setCategory('납품')" data-cat="납품" class="cat-btn py-1.5 rounded-lg border text-xs font-bold transition border-slate-200 bg-slate-50 text-slate-700">📦 납품</button>
+                        <button type="button" onclick="setCategory('출장')" data-cat="출장" class="cat-btn py-1.5 rounded-lg border text-xs font-bold transition border-blue-600 bg-blue-600 text-white">출장</button>
+                        <button type="button" onclick="setCategory('본/분점이동')" data-cat="본/분점이동" class="cat-btn py-1.5 rounded-lg border text-xs font-bold transition border-slate-200 bg-slate-50 text-slate-700">🏢 본/분점이동</button>
+                    </div>
+                    <input type="hidden" id="category" value="출장">
+
+                    <!-- 관내 / 관외 선택 -->
+                    <div id="scopeWrap" class="flex items-center justify-between gap-2 bg-slate-50 rounded-lg px-2.5 py-1 border border-slate-200/80">
+                        <span class="text-[11px] font-semibold text-slate-600">출장 지역 구분</span>
+                        <div class="grid grid-cols-2 gap-1 w-36">
+                            <button type="button" id="scope-관내" onclick="setScope('관내')" class="scope-btn py-1 rounded-md text-[11px] font-bold transition bg-blue-600 text-white shadow-xs">관내</button>
+                            <button type="button" id="scope-관외" onclick="setScope('관외')" class="scope-btn py-1 rounded-md text-[11px] font-bold transition bg-white text-slate-600 border border-slate-200 hover:bg-slate-100">관외</button>
+                        </div>
+                        <input type="hidden" id="tripScope" value="관내">
+                    </div>
+
+                    <!-- 하이패스 사용 여부 -->
+                    <div id="hipassWrap" class="flex items-center justify-between gap-2 bg-slate-50 rounded-lg px-2.5 py-1 border border-slate-200/80">
+                        <span class="text-[11px] font-semibold text-slate-600">🛣️ 하이패스 사용</span>
+                        <div class="grid grid-cols-2 gap-1 w-36">
+                            <button type="button" id="hipass-미사용" onclick="setHiPass('미사용')" class="hipass-btn py-1 rounded-md text-[11px] font-bold transition bg-slate-700 text-white shadow-xs">미사용</button>
+                            <button type="button" id="hipass-사용" onclick="setHiPass('사용')" class="hipass-btn py-1 rounded-md text-[11px] font-bold transition bg-white text-slate-600 border border-slate-200 hover:bg-slate-100">사용</button>
+                        </div>
+                        <input type="hidden" id="hiPass" value="미사용">
+                    </div>
+
+                    <!-- 행선지 및 출장목적 -->
+                    <div id="destPurposeGrid" class="grid grid-cols-2 gap-2">
+                        <div id="destFieldWrap">
+                            <label for="destination" class="block text-[10px] font-semibold text-slate-500 mb-0.5">행선지 <span class="text-red-500">*</span></label>
+                            <input type="text" id="destination" required placeholder="예: 시청, 복지관" class="w-full rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-900 focus:border-blue-500 focus:bg-white outline-none">
+                        </div>
+                        <div id="purposeFieldWrap">
+                            <div class="flex items-center justify-between mb-0.5">
+                                <label for="purpose" class="text-[10px] font-semibold text-slate-500">출장목적 <span class="text-red-500">*</span></label>
+                                <span id="purposeFixedBadge" class="hidden text-[9px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.2 rounded">납품 고정</span>
+                            </div>
+                            <input type="text" id="purpose" required placeholder="예: 회의 참석, 업무 협의" class="w-full rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-900 focus:border-blue-500 focus:bg-white outline-none">
+                        </div>
+                    </div>
+
+                    <!-- 다중 납품처 구분 입력 + 보조인력 -->
+                    <div id="deliverySection" class="hidden bg-emerald-50/70 rounded-xl p-2 border border-emerald-200 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold text-emerald-900">📦 다중 납품처 구분 입력 <span class="font-normal text-emerald-700">(수식 자동연동)</span></span>
+                            <button type="button" onclick="addDeliveryRow()" class="px-2 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-[10px] font-bold transition">
+                                + 납품처 추가
+                            </button>
+                        </div>
+                        <div id="deliveryRowsContainer" class="space-y-1.5"></div>
+                        <div class="pt-1 border-t border-emerald-200/70 flex items-center gap-2">
+                            <label for="deliveryHelper" class="shrink-0 text-[11px] font-bold text-emerald-900">보조인력</label>
+                            <input type="text" id="deliveryHelper" placeholder="납품 보조인력 성명 (예: 이영희, 박민수 / 없으면 비움)" class="flex-1 min-w-0 rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-emerald-500 outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. 선택 항목 (동승자 · 주유/통행료 · 비고) -->
+                <div class="bg-white rounded-xl shadow-xs border border-slate-200/80 overflow-hidden">
+                    <button type="button" onclick="toggleExtras()" class="w-full px-3 py-2 flex items-center justify-between text-xs font-semibold text-slate-600 hover:bg-slate-50 transition">
+                        <span>➕ 추가 입력 <span class="text-[10px] font-normal text-slate-400">(동승자 · 주유비 · 통행료 · 비고)</span></span>
+                        <span id="extrasChevron" class="text-[10px] text-slate-400 transition-transform">▼</span>
+                    </button>
+                    <div id="extrasContent" class="hidden px-2.5 pb-2.5 pt-1 border-t border-slate-100 space-y-2">
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <div>
+                                <label for="companions" class="block text-[10px] font-semibold text-slate-500 mb-0.5">동승자</label>
+                                <input type="text" id="companions" placeholder="김철수 외" class="w-full rounded-lg border border-slate-300 bg-slate-50 px-2 py-1.5 text-xs text-slate-900 focus:border-blue-500 focus:bg-white outline-none">
+                            </div>
+                            <div id="fuelCostWrap">
+                                <label for="fuelCost" class="block text-[10px] font-semibold text-slate-500 mb-0.5">주유비(원)</label>
+                                <input type="number" id="fuelCost" inputmode="numeric" min="0" placeholder="0" class="w-full rounded-lg border border-slate-300 bg-slate-50 px-2 py-1.5 text-xs font-mono text-slate-900 focus:border-blue-500 focus:bg-white outline-none">
+                            </div>
+                            <div id="tollCostWrap">
+                                <label for="tollCost" class="block text-[10px] font-semibold text-slate-500 mb-0.5">통행·주차(원)</label>
+                                <input type="number" id="tollCost" inputmode="numeric" min="0" placeholder="0" class="w-full rounded-lg border border-slate-300 bg-slate-50 px-2 py-1.5 text-xs font-mono text-slate-900 focus:border-blue-500 focus:bg-white outline-none">
+                            </div>
+                        </div>
+                        <div>
+                            <input type="text" id="notes" placeholder="비고 / 특이사항 (차량 이상 유무 등)" class="w-full rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-900 focus:border-blue-500 focus:bg-white outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 대중, 도보 등 안내 문구 -->
+                <div id="passengerHint" class="hidden px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-800 font-medium">
+                    🚶 대중교통·도보·대여 등 이용 시 차량 주행정보 없이 출장 내역만 입력합니다.
+                </div>
+
+                <!-- 제출 버튼 -->
+                <button type="submit" id="submitBtn" class="w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 active:scale-[0.98] text-white font-bold text-sm shadow-md shadow-blue-500/20 transition flex items-center justify-center gap-1.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                    <span id="submitBtnText">기록 저장 및 시트 전송</span>
+                </button>
+            </form>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 탭 2: 최근 기록 목록 & 내보내기               -->
+        <!-- ========================================== -->
+        <section id="tab-history" class="hidden space-y-3">
+            <div class="bg-white rounded-2xl p-3.5 shadow-xs border border-slate-200/80 flex items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-sm font-bold text-slate-900">이 기기 최근 기록 <span id="recordCount" class="text-blue-600 ml-1">0</span>건</h2>
+                    <p class="text-[11px] text-slate-500">시트 복사(TSV) 또는 엑셀 CSV로 내보낼 수 있습니다.</p>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="copyAllForSheet()" class="px-2.5 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-bold border border-blue-200 transition active:scale-95">
+                        📋 전체 복사
+                    </button>
+                    <button type="button" onclick="exportToCSV()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-bold transition active:scale-95">
+                        ⬇️ CSV
+                    </button>
+                </div>
+            </div>
+            <div id="historyList" class="space-y-2.5"></div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 탭 3: 매니저 스타일 5대 보고서 뷰어 & 인쇄     -->
+        <!-- ========================================== -->
+        <section id="tab-report" class="hidden space-y-3">
+            <div id="reportControls" class="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
+                <div class="px-4 py-3 bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 text-white flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-sm">📊</div>
+                        <div>
+                            <h2 class="text-sm font-bold tracking-tight">리포트 매니저</h2>
+                            <p id="reportSourceInfo" class="text-[11px] text-slate-300">구글 시트(law) 누적 데이터 기준</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" id="syncReportSheetBtn" onclick="fetchAllRecordsFromSheet(true)" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold border border-white/15 transition active:scale-95 flex items-center gap-1">
+                            <span>🔄</span><span>시트 동기화</span>
+                        </button>
+                        <button type="button" onclick="printCurrentReport()" class="px-3.5 py-1.5 rounded-xl bg-blue-500 hover:bg-blue-400 active:scale-95 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+                            <span>🖨️</span><span>인쇄 / PDF</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 5종 보고서 한 줄 세그먼트 탭 -->
+                <div class="px-3 pt-2.5 pb-2 border-b border-slate-100 bg-slate-50/70">
+                    <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                        <button type="button" id="repBtn-vehicle" onclick="selectReportType('vehicle')" class="rep-type-btn shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-bold transition bg-slate-900 text-white shadow-xs">🚐 차량운행일지</button>
+                        <button type="button" id="repBtn-delivery" onclick="selectReportType('delivery')" class="rep-type-btn shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-semibold transition bg-white text-slate-600 border border-slate-200 hover:bg-slate-100">📦 납품일지</button>
+                        <button type="button" id="repBtn-trip" onclick="selectReportType('trip')" class="rep-type-btn shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-semibold transition bg-white text-slate-600 border border-slate-200 hover:bg-slate-100">💼 출장대장</button>
+                        <button type="button" id="repBtn-branch" onclick="selectReportType('branch')" class="rep-type-btn shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-semibold transition bg-white text-slate-600 border border-slate-200 hover:bg-slate-100">🏢 본점↔분점</button>
+                        <button type="button" id="repBtn-all" onclick="selectReportType('all')" class="rep-type-btn shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-semibold transition bg-white text-slate-600 border border-slate-200 hover:bg-slate-100">📑 전체 출장대장</button>
+                    </div>
+                </div>
+
+                <!-- 기간 필터 바 -->
+                <div class="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 bg-white">
+                    <div class="flex items-center gap-2">
+                        <div id="reportDateFilterWrap" class="flex items-center gap-2">
+                            <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">조회일자</span>
+                            <input type="date" id="reportDateInput" onchange="renderReport()" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:border-blue-500 focus:bg-white outline-none">
+                        </div>
+                        <div id="reportMonthFilterWrap" class="hidden flex items-center gap-2">
+                            <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">조회월</span>
+                            <input type="month" id="reportMonthInput" onchange="renderReport()" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:border-blue-500 focus:bg-white outline-none">
+                        </div>
+                    </div>
+                    <span id="reportUnitHint" class="text-[11px] font-medium text-slate-400">1일 단위 리포트 · A4 가로 인쇄 최적화</span>
+                </div>
+            </div>
+
+            <!-- 매니저 요약 KPI 카드 스트립 -->
+            <div id="reportKpiBar" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+
+            <!-- 실제 출력될 보고서 A4 미리보기 캔버스 -->
+            <div id="reportPrintArea" class="bg-slate-200/70 rounded-2xl p-3 sm:p-5 border border-slate-200 overflow-x-auto">
+                <div id="reportRenderBox" class="report-paper min-w-[780px] rounded-xl shadow-md border border-slate-200/80 p-6 sm:p-8 mx-auto"></div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 탭 4: 관리 (관리자 직원관리 + 서버URL + 차량 QR) -->
+        <!-- ========================================== -->
+        <section id="tab-settings" class="hidden space-y-4">
+
+            <!-- 관리자 전용 직원 관리 카드 -->
+            <div id="adminStaffCard" class="hidden bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+                <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-lg">👥</span>
+                        <h2 class="text-sm font-bold text-slate-900">직원 관리 (관리자 전용)</h2>
+                    </div>
+                    <button type="button" id="admRefreshBtn" onclick="loadAdminStaffList(true)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition">
+                        🔄 새로고침
+                    </button>
+                </div>
+                <p class="text-[11px] text-slate-500 leading-relaxed">
+                    직원을 등록하면 해당 직원의 이메일로 6자리 인증번호 로그인을 할 수 있습니다.<br>
+                    <strong>대기·삭제</strong> 처리 시 휴대폰 인증이 즉시 해제되며 기존 운행 기록은 유지됩니다.
+                </p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-1.5">
+                    <input type="text" id="admName" placeholder="이름 (예: 홍길동)" class="sm:col-span-4 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-blue-500 focus:bg-white outline-none">
+                    <input type="email" id="admEmail" placeholder="구글 이메일 (example@gmail.com)" onkeydown="if(event.key==='Enter'){event.preventDefault();addAdminStaff();}" class="sm:col-span-6 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-mono text-slate-900 focus:border-blue-500 focus:bg-white outline-none">
+                    <button type="button" id="admAddBtn" onclick="addAdminStaff()" class="sm:col-span-2 py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition active:scale-95">
+                        직원 추가
+                    </button>
+                </div>
+
+                <ul id="admList" class="divide-y divide-slate-100 text-xs"></ul>
+            </div>
+
+            <!-- 업무 차량 목록 및 QR 스티커 발급 -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+                <div class="flex items-center gap-2 border-b border-slate-100 pb-2">
+                    <span class="text-lg">🚐</span>
+                    <h2 class="text-sm font-bold text-slate-900">업무 차량 및 QR 스티커 발급</h2>
+                </div>
+                <p class="text-xs text-slate-500 leading-relaxed">
+                    구글 스프레드시트 <code>차량</code> 시트에 등록된 차량 목록입니다. QR 스티커를 계기판 옆에 부착하면 스캔 시 해당 차량이 자동 선택됩니다.
+                </p>
+                <ul id="vehicleManageList" class="divide-y divide-slate-100 text-xs"></ul>
+            </div>
+
+            <!-- 로컬 기록 초기화 -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-red-100 flex items-center justify-between">
+                <div>
+                    <h3 class="text-xs font-bold text-red-700">스마트폰 로컬 기록 전체 삭제</h3>
+                    <p class="text-[11px] text-slate-500">구글 시트에 이미 전송된 데이터는 유지됩니다.</p>
+                </div>
+                <button type="button" onclick="openConfirmModal('clearAll')" class="px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold border border-red-200 transition">
+                    전체 삭제
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 하단 네비게이션 바 -->
+    <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_10px_rgba(0,0,0,0.03)]">
+        <div class="max-w-lg mx-auto grid grid-cols-4 h-14 py-1">
+            <button type="button" id="nav-form" onclick="switchTab('form')" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-blue-600 font-bold text-[10px]">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                </svg>
+                <span>기록 입력</span>
+            </button>
+            <button type="button" id="nav-history" onclick="switchTab('history')" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-400 font-medium text-[10px] relative">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+                </svg>
+                <span>최근 기록</span>
+                <span id="navBadge" class="hidden absolute top-0.5 right-3 min-w-[15px] h-3.5 px-1 rounded-full bg-blue-600 text-white text-[9px] font-bold flex items-center justify-center">0</span>
+            </button>
+            <button type="button" id="nav-report" onclick="switchTab('report')" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-400 font-medium text-[10px]">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                </svg>
+                <span>보고서 출력</span>
+            </button>
+            <button type="button" id="nav-settings" onclick="switchTab('settings')" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-400 font-medium text-[10px] relative">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4" />
+                </svg>
+                <span id="navSettingsLabel">차량 QR</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- 커스텀 토스트 메시지 -->
+    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2 w-[90%] max-w-sm">
+        <div id="toastInner" class="rounded-2xl px-4 py-3 shadow-xl text-xs font-semibold text-white bg-slate-900 flex items-center gap-2.5">
+            <span id="toastIcon">✅</span>
+            <span id="toastMsg" class="leading-snug">처리가 완료되었습니다.</span>
+        </div>
+    </div>
+
+    <!-- 커스텀 확인 모달 -->
+    <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-xs w-full p-5 shadow-2xl space-y-4">
+            <div class="space-y-1">
+                <h3 id="modalTitle" class="text-base font-bold text-slate-900">삭제 확인</h3>
+                <p id="modalDesc" class="text-xs text-slate-600 leading-relaxed">정말로 삭제하시겠습니까?</p>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="closeConfirmModal()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">취소</button>
+                <button type="button" id="modalConfirmBtn" class="py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition">삭제하기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 차량별 QR 스티커 발급/인쇄 모달 -->
+    <div id="qrModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-xs w-full p-4 shadow-2xl space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                <h3 class="text-sm font-bold text-slate-900">🏷️ 차량 부착용 QR 스티커</h3>
+                <button type="button" onclick="closeQrModal()" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm flex items-center justify-center">×</button>
+            </div>
+            <p class="text-[11px] text-slate-500 leading-snug">
+                차량번호가 크게 표기되어 오부착을 방지합니다. 이미지를 저장하거나 바로 인쇄해 계기판 옆에 부착하세요.
+            </p>
+            <div class="flex justify-center bg-slate-50 rounded-xl p-3 border border-slate-200">
+                <canvas id="qrStickerCanvas" class="w-56 h-auto rounded-lg shadow-sm border border-slate-200 bg-white"></canvas>
+            </div>
+            <div id="qrHiddenBox" class="hidden"></div>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+                <button type="button" onclick="downloadQrSticker()" class="py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition active:scale-95">💾 PNG 저장</button>
+                <button type="button" onclick="printQrSticker()" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition active:scale-95">🖨️ 바로 인쇄</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 인증 계정 정보 및 로그아웃 모달 -->
+    <div id="accountModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-xs w-full p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                <div class="flex items-center gap-2">
+                    <span class="text-base">🔐</span>
+                    <h3 class="text-sm font-extrabold text-slate-900">내 인증 계정</h3>
+                </div>
+                <button type="button" onclick="closeAccountModal()" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm flex items-center justify-center">×</button>
+            </div>
+            <div class="rounded-xl p-3 bg-slate-50 border border-slate-200 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                    <p id="accModalName" class="text-sm font-extrabold text-slate-900 truncate">-</p>
+                    <span id="accModalRole" class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700">직원</span>
+                </div>
+                <p id="accModalEmail" class="text-[11px] font-mono text-slate-500 truncate">-</p>
+            </div>
+            <button type="button" onclick="logoutDevice()" class="w-full py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-xs font-bold transition">
+                이 기기에서 로그아웃 (다른 계정 인증)
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 내부 API 엔드포인트 (평문 exec URL 비노출 처리)
+        // ==========================================
+        const _GAS_PARTS = [
+            'sptth', 'cs//:', '.tpir', 'lgoog', 'moc.e', 'rcam/', '/s/so',
+            'cyfKA', '1Yuxb', 'SAdi9', 'IdS8d', 'm93k3', '0aUwY', 'F8_O8',
+            'RZVEN', 'VNXMa', '0L32p', '_o0zt', 'CEdZB', 's6Nac', 'IPfEE',
+            'xe/hC', 'ce'
+        ];
+        const getDefaultGasUrl = () => _GAS_PARTS.map(p => p.split('').reverse().join('')).join('');
+
+        const STORAGE_KEYS = {
+            RECORDS: 'haenaegi_trip_records_v3',
+            LAST_ODO: 'haenaegi_last_odo_v2'
+        };
+        const TOKEN_KEY = 'car_login_token';
+
+        let BOOT = null;
+        let currentRole = 'company';
+        let currentCategory = '출장';
+        let currentScope = '관내';
+        let currentHiPass = '미사용';
+        let deliveryRows = [{ place: '', item: '', qty: '' }];
+        let currentQrVehicle = '';
+        let pendingConfirmAction = null;
+        let toastTimer = null;
+        let sheetOdoCache = {};
+        let currentReportType = 'vehicle';
+        let sheetAllRecordsCache = null;
+        let isFetchingAllRecords = false;
+
+        // ==========================================
+        // Apps Script 서버 통신 (외부 호스팅 fetch + Apps Script 겸용)
+        // ==========================================
+        function getGasApiUrl() {
+            return getDefaultGasUrl();
+        }
+
+        async function run(name, ...args) {
+            if (typeof google !== 'undefined' && google.script && google.script.run) {
+                return new Promise((ok, fail) => {
+                    google.script.run.withSuccessHandler(ok).withFailureHandler(fail)[name](...args);
+                });
+            }
+
+            const apiUrl = getGasApiUrl();
+            if (!apiUrl || !apiUrl.startsWith('https://script.google.com/')) {
+                throw new Error('서버 연결 설정에 문제가 있습니다. 관리자에게 문의해 주세요.');
+            }
+
+            let res;
+            try {
+                res = await fetch(apiUrl, {
+                    method: 'POST',
+                    redirect: 'follow',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ fn: name, args })
+                });
+            } catch (networkErr) {
+                throw new Error('서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.');
+            }
+
+            if (!res.ok) {
+                throw new Error(`서버 통신 오류 (HTTP ${res.status})`);
+            }
+
+            let json;
+            try {
+                json = await res.json();
+            } catch (parseErr) {
+                throw new Error('서버 응답을 해석할 수 없습니다. Apps Script 배포 상태를 확인해 주세요.');
+            }
+
+            if (!json || !json.ok) {
+                throw new Error((json && json.error) ? json.error : '요청 처리에 실패했습니다.');
+            }
+            return json.data;
+        }
+
+        async function call(name, ...args) {
+            try {
+                return await run(name, localStorage.getItem(TOKEN_KEY), ...args);
+            } catch (err) {
+                const msg = err && err.message ? err.message : String(err);
+                if (msg.includes('AUTH')) {
+                    localStorage.removeItem(TOKEN_KEY);
+                    BOOT = null;
+                    showLogin('인증이 만료되었거나 다른 기기에서 로그인되었습니다. 다시 로그인해 주세요.');
+                }
+                throw err;
+            }
+        }
+
+        // ==========================================
+        // 앱 초기화 & 이메일 6자리 OTP 로그인
+        // ==========================================
+        window.onload = async function () {
+            initDefaultDateTime();
+            renderDeliveryRows();
+            setRole('company');
+            setCategory('출장');
+            setScope('관내');
+            setHiPass('미사용');
+
+            if (!localStorage.getItem(TOKEN_KEY)) {
+                showLogin();
+                return;
+            }
+
+            try {
+                BOOT = await call('apiBoot');
+            } catch (e) {
+                const msg = e && e.message ? e.message : String(e);
+                showLogin(msg.includes('AUTH') ? '인증이 만료되었거나 다른 기기에서 로그인되었습니다. 다시 로그인해 주세요.' : msg);
+                return;
+            }
+
+            sheetOdoCache = BOOT.lastOdo || {};
+            updateHeaderAuthUI();
+            renderStaffOptions();
+            renderVehicleOptions();
+            renderVehicleManageList();
+            renderHistory();
+            applyUrlQrParam();
+
+            const navSettingsLabel = document.getElementById('navSettingsLabel');
+            const adminCard = document.getElementById('adminStaffCard');
+
+            if (BOOT.admin) {
+                if (navSettingsLabel) navSettingsLabel.textContent = '관리';
+                if (adminCard) adminCard.classList.remove('hidden');
+                loadAdminStaffList(false);
+            } else {
+                if (navSettingsLabel) navSettingsLabel.textContent = '차량 QR';
+                if (adminCard) adminCard.classList.add('hidden');
+            }
+        };
+
+        function updateHeaderAuthUI() {
+            const dot = document.getElementById('statusDot');
+            const label = document.getElementById('statusLabel');
+            const badgeBtn = document.getElementById('authBadgeBtn');
+            const badgeIcon = document.getElementById('authBadgeIcon');
+            const badgeText = document.getElementById('authBadgeText');
+
+            if (!BOOT) return;
+            if (dot) dot.className = 'inline-block w-1.5 h-1.5 rounded-full bg-emerald-500';
+            if (label) label.textContent = '시트 실시간 연동됨';
+
+            if (badgeBtn && badgeIcon && badgeText) {
+                if (BOOT.admin) {
+                    badgeBtn.className = 'px-2 py-1 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[10px] font-bold border border-indigo-200 transition active:scale-95 flex items-center gap-1';
+                    badgeIcon.textContent = '👑';
+                } else {
+                    badgeBtn.className = 'px-2 py-1 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10px] font-bold border border-emerald-200 transition active:scale-95 flex items-center gap-1';
+                    badgeIcon.textContent = '🚐';
+                }
+                badgeText.textContent = BOOT.name;
+            }
+        }
+
+        function showLogin(message) {
+            document.getElementById('loginBox')?.remove();
+            const box = document.createElement('div');
+            box.id = 'loginBox';
+            box.className = 'fixed inset-0 z-50 bg-slate-100/95 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto';
+            const inputCls = 'w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-3.5 py-2.5 text-sm outline-none focus:border-blue-500 transition';
+            const btnPrimary = 'w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-sm font-bold shadow-sm transition active:scale-[0.98]';
+            const btnSecondary = 'w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition active:scale-[0.98]';
+
+            box.innerHTML = `
+                <div class="w-full max-w-xs bg-white rounded-2xl p-5 shadow-xl border border-slate-200 space-y-3 my-auto">
+                    <div class="text-center space-y-1 pb-1">
+                        <div class="w-11 h-11 mx-auto rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center text-xl shadow-sm">🚐</div>
+                        <p class="text-[11px] font-bold text-blue-600 pt-1">해내기보호작업장</p>
+                        <h2 class="text-base font-extrabold text-slate-900">차량관리 매니저 로그인</h2>
+                        <p class="text-[11px] text-slate-500">이 휴대폰에서 처음 한 번만 이메일 인증을 진행합니다.</p>
+                    </div>
+                    <input id="lgName" class="${inputCls}" placeholder="이름 (직원 시트에 등록된 성명)" autocomplete="name">
+                    <input id="lgEmail" type="email" class="${inputCls} font-mono" placeholder="이메일 (example@gmail.com)" autocomplete="email">
+                    <button type="button" id="lgSend" class="${btnSecondary}">📧 인증번호 6자리 받기</button>
+                    <div class="pt-1 border-t border-slate-100 space-y-2">
+                        <input id="lgCode" inputmode="numeric" maxlength="6" class="${inputCls} font-mono text-center tracking-[0.25em] font-bold" placeholder="인증번호 6자리">
+                        <button type="button" id="lgOk" class="${btnPrimary}">로그인</button>
+                    </div>
+                    <p id="lgMsg" class="text-[11px] text-center text-red-600 font-medium min-h-[16px] leading-snug"></p>
+                </div>
+            `;
+            document.body.appendChild(box);
+
+            const $ = (id) => document.getElementById(id);
+            const say = (t, isOk = false) => {
+                $('lgMsg').textContent = t || '';
+                $('lgMsg').className = isOk
+                    ? 'text-[11px] text-center text-emerald-600 font-bold min-h-[16px] leading-snug'
+                    : 'text-[11px] text-center text-red-600 font-medium min-h-[16px] leading-snug';
+            };
+            say(message || '');
+
+            const act = (btn, job) => async () => {
+                btn.disabled = true;
+                say('서버와 통신 중...', false);
+                try {
+                    await job();
+                } catch (e) {
+                    say(e && e.message ? e.message : String(e), false);
+                }
+                btn.disabled = false;
+            };
+
+            $('lgSend').onclick = act($('lgSend'), async () => {
+                await run('apiSendCode', $('lgName').value, $('lgEmail').value);
+                say('인증번호가 발송되었습니다. 메일함(스팸함 포함)을 확인해 주세요.', true);
+            });
+
+            $('lgOk').onclick = act($('lgOk'), async () => {
+                const token = await run('apiVerify', $('lgEmail').value, $('lgCode').value);
+                localStorage.setItem(TOKEN_KEY, token);
+                box.remove();
+                await window.onload();
+            });
+        }
+
+        function openAccountModal() {
+            if (!BOOT) {
+                showLogin();
+                return;
+            }
+            const token = localStorage.getItem(TOKEN_KEY) || '';
+            const email = token.split('|')[0] || '';
+            document.getElementById('accModalName').textContent = BOOT.name;
+            document.getElementById('accModalEmail').textContent = email;
+            const roleEl = document.getElementById('accModalRole');
+            if (BOOT.admin) {
+                roleEl.textContent = '👑 관리자';
+                roleEl.className = 'shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800';
+            } else {
+                roleEl.textContent = '🚐 운행자';
+                roleEl.className = 'shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800';
+            }
+            document.getElementById('accountModal').classList.remove('hidden');
+        }
+
+        function closeAccountModal() {
+            document.getElementById('accountModal').classList.add('hidden');
+        }
+
+        function logoutDevice() {
+            closeAccountModal();
+            localStorage.removeItem(TOKEN_KEY);
+            BOOT = null;
+            sheetAllRecordsCache = null;
+            showLogin('로그아웃되었습니다. 다시 인증해 주세요.');
+        }
+
+        // ==========================================
+        // 공통 유틸리티 함수
+        // ==========================================
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function showToast(msg, type = 'success') {
+            const toast = document.getElementById('toast');
+            const inner = document.getElementById('toastInner');
+            const icon = document.getElementById('toastIcon');
+            const text = document.getElementById('toastMsg');
+            if (!toast || !inner || !icon || !text) return;
+
+            text.textContent = msg;
+            if (type === 'error') {
+                inner.className = 'rounded-2xl px-4 py-3 shadow-xl text-xs font-semibold text-white bg-red-600 flex items-center gap-2.5';
+                icon.textContent = '⚠️';
+            } else if (type === 'info') {
+                inner.className = 'rounded-2xl px-4 py-3 shadow-xl text-xs font-semibold text-white bg-indigo-600 flex items-center gap-2.5';
+                icon.textContent = 'ℹ️';
+            } else {
+                inner.className = 'rounded-2xl px-4 py-3 shadow-xl text-xs font-semibold text-white bg-slate-900 flex items-center gap-2.5';
+                icon.textContent = '✅';
+            }
+
+            toast.classList.remove('opacity-0', '-translate-y-2');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', '-translate-y-2');
+            }, 3000);
+        }
+
+        function copyTextToClipboard(text) {
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.left = '-9999px';
+                ta.style.top = '0';
+                document.body.appendChild(ta);
+                ta.focus();
+                ta.select();
+                const ok = document.execCommand('copy');
+                document.body.removeChild(ta);
+                return ok;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function initDefaultDateTime() {
+            const now = new Date();
+            const pad = n => String(n).padStart(2, '0');
+            const yyyy = now.getFullYear();
+            const mm = pad(now.getMonth() + 1);
+            const dd = pad(now.getDate());
+            const dateStr = `${yyyy}-${mm}-${dd}`;
+            const monthStr = `${yyyy}-${mm}`;
+
+            const endTimeStr = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+            const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
+            const startTimeStr = `${pad(oneHourAgo.getHours())}:${pad(oneHourAgo.getMinutes())}`;
+
+            const tripDateEl = document.getElementById('tripDate');
+            const startTimeEl = document.getElementById('startTime');
+            const endTimeEl = document.getElementById('endTime');
+            const repDateEl = document.getElementById('reportDateInput');
+            const repMonthEl = document.getElementById('reportMonthInput');
+
+            if (tripDateEl && !tripDateEl.value) tripDateEl.value = dateStr;
+            if (startTimeEl && !startTimeEl.value) startTimeEl.value = startTimeStr;
+            if (endTimeEl && !endTimeEl.value) endTimeEl.value = endTimeStr;
+            if (repDateEl && !repDateEl.value) repDateEl.value = dateStr;
+            if (repMonthEl && !repMonthEl.value) repMonthEl.value = monthStr;
+
+            updateMonthBadge();
+        }
+
+        function updateMonthBadge() {
+            const tripDateEl = document.getElementById('tripDate');
+            const badge = document.getElementById('tripMonthBadge');
+            if (!tripDateEl || !badge || !tripDateEl.value) return;
+            const [y, m] = tripDateEl.value.split('-');
+            if (y && m) badge.textContent = `${y}년 ${parseInt(m, 10)}월`;
+        }
+
+        function setNowTime(fieldId) {
+            const el = document.getElementById(fieldId);
+            if (!el) return;
+            const now = new Date();
+            el.value = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        }
+
+        function toggleExtras() {
+            const content = document.getElementById('extrasContent');
+            const chevron = document.getElementById('extrasChevron');
+            if (!content) return;
+            const isHidden = content.classList.toggle('hidden');
+            if (chevron) chevron.style.transform = isHidden ? 'rotate(0deg)' : 'rotate(180deg)';
+        }
+
+        // ==========================================
+        // 탭 전환
+        // ==========================================
+        function switchTab(tab) {
+            const mainEl = document.getElementById('mainContainer');
+            const headerInner = document.getElementById('headerInner');
+            if (mainEl && headerInner) {
+                if (tab === 'report') {
+                    mainEl.classList.remove('max-w-lg');
+                    mainEl.classList.add('max-w-5xl');
+                    headerInner.classList.remove('max-w-lg');
+                    headerInner.classList.add('max-w-5xl');
+                } else {
+                    mainEl.classList.remove('max-w-5xl');
+                    mainEl.classList.add('max-w-lg');
+                    headerInner.classList.remove('max-w-5xl');
+                    headerInner.classList.add('max-w-lg');
+                }
+            }
+
+            ['form', 'history', 'report', 'settings'].forEach(t => {
+                const sec = document.getElementById(`tab-${t}`);
+                if (sec) sec.classList.toggle('hidden', t !== tab);
+                const nav = document.getElementById(`nav-${t}`);
+                if (!nav) return;
+                if (t === tab) {
+                    nav.classList.remove('text-slate-400', 'font-medium');
+                    nav.classList.add('text-blue-600', 'font-bold');
+                } else {
+                    nav.classList.remove('text-blue-600', 'font-bold');
+                    nav.classList.add('text-slate-400', 'font-medium');
+                }
+            });
+
+            if (tab === 'history') renderHistory();
+            if (tab === 'report') {
+                sheetAllRecordsCache = null;
+                fetchAllRecordsFromSheet(false);
+            }
+            if (tab === 'settings') {
+                renderVehicleManageList();
+                if (BOOT && BOOT.admin) loadAdminStaffList(false);
+            }
+        }
+
+        // ==========================================
+        // 입력 폼 상태 선택
+        // ==========================================
+        function setRole(role) {
+            currentRole = role;
+            ['company', 'personal', 'passenger'].forEach(r => {
+                const btn = document.getElementById(`role-${r}`);
+                if (!btn) return;
+                btn.className = r === role
+                    ? 'role-btn py-1.5 px-1 rounded-lg text-center transition font-bold text-xs bg-blue-600 text-white shadow-xs'
+                    : 'role-btn py-1.5 px-1 rounded-lg text-center transition font-semibold text-xs bg-transparent text-slate-600 hover:bg-slate-50';
+            });
+
+            const vehicleSection = document.getElementById('vehicleSection');
+            const hipassWrap = document.getElementById('hipassWrap');
+            const passengerHint = document.getElementById('passengerHint');
+            const fuelWrap = document.getElementById('fuelCostWrap');
+            const tollWrap = document.getElementById('tollCostWrap');
+
+            if (role === 'company') {
+                vehicleSection.classList.remove('hidden');
+                hipassWrap.classList.remove('hidden');
+                passengerHint.classList.add('hidden');
+                fuelWrap.classList.remove('hidden');
+                tollWrap.classList.remove('hidden');
+                handleVehicleChange();
+            } else if (role === 'personal') {
+                vehicleSection.classList.add('hidden');
+                hipassWrap.classList.remove('hidden');
+                passengerHint.classList.add('hidden');
+                fuelWrap.classList.remove('hidden');
+                tollWrap.classList.remove('hidden');
+            } else {
+                vehicleSection.classList.add('hidden');
+                hipassWrap.classList.add('hidden');
+                passengerHint.classList.remove('hidden');
+                fuelWrap.classList.add('hidden');
+                tollWrap.classList.add('hidden');
+            }
+        }
+
+        function setCategory(cat) {
+            currentCategory = cat;
+            document.getElementById('category').value = cat;
+
+            document.querySelectorAll('.cat-btn').forEach(btn => {
+                const isActive = btn.dataset.cat === cat;
+                if (isActive) {
+                    btn.className = cat === '납품'
+                        ? 'cat-btn py-1.5 rounded-lg border text-xs font-bold transition border-emerald-600 bg-emerald-600 text-white'
+                        : 'cat-btn py-1.5 rounded-lg border text-xs font-bold transition border-blue-600 bg-blue-600 text-white';
+                } else {
+                    btn.className = 'cat-btn py-1.5 rounded-lg border text-xs font-bold transition border-slate-200 bg-slate-50 text-slate-700';
+                }
+            });
+
+            document.getElementById('scopeWrap').classList.toggle('hidden', cat === '본/분점이동');
+
+            const deliverySection = document.getElementById('deliverySection');
+            const destFieldWrap = document.getElementById('destFieldWrap');
+            const destPurposeGrid = document.getElementById('destPurposeGrid');
+            const destInput = document.getElementById('destination');
+            const purposeInput = document.getElementById('purpose');
+            const purposeFixedBadge = document.getElementById('purposeFixedBadge');
+
+            if (cat === '납품') {
+                deliverySection.classList.remove('hidden');
+                destFieldWrap.classList.add('hidden');
+                destPurposeGrid.classList.remove('grid-cols-2');
+                destPurposeGrid.classList.add('grid-cols-1');
+                destInput.required = false;
+
+                purposeInput.value = '납품';
+                purposeInput.readOnly = true;
+                purposeInput.classList.add('bg-emerald-50', 'text-emerald-800', 'font-bold', 'border-emerald-300');
+                purposeInput.classList.remove('bg-slate-50', 'text-slate-900', 'border-slate-300');
+                purposeFixedBadge.classList.remove('hidden');
+            } else {
+                deliverySection.classList.add('hidden');
+                destFieldWrap.classList.remove('hidden');
+                destPurposeGrid.classList.remove('grid-cols-1');
+                destPurposeGrid.classList.add('grid-cols-2');
+                destInput.required = true;
+
+                if (purposeInput.readOnly && purposeInput.value === '납품') {
+                    purposeInput.value = '';
+                }
+                purposeInput.readOnly = false;
+                purposeInput.classList.remove('bg-emerald-50', 'text-emerald-800', 'font-bold', 'border-emerald-300');
+                purposeInput.classList.add('bg-slate-50', 'text-slate-900', 'border-slate-300');
+                purposeFixedBadge.classList.add('hidden');
+            }
+        }
+
+        function setScope(scope) {
+            currentScope = scope;
+            document.getElementById('tripScope').value = scope;
+            ['관내', '관외'].forEach(sc => {
+                const btn = document.getElementById(`scope-${sc}`);
+                if (!btn) return;
+                btn.className = sc === scope
+                    ? 'scope-btn py-1 rounded-md text-[11px] font-bold transition bg-blue-600 text-white shadow-xs'
+                    : 'scope-btn py-1 rounded-md text-[11px] font-bold transition bg-white text-slate-600 border border-slate-200 hover:bg-slate-100';
+            });
+        }
+
+        function setHiPass(val) {
+            currentHiPass = val;
+            document.getElementById('hiPass').value = val;
+            ['미사용', '사용'].forEach(opt => {
+                const btn = document.getElementById(`hipass-${opt}`);
+                if (!btn) return;
+                if (opt === val) {
+                    btn.className = opt === '사용'
+                        ? 'hipass-btn py-1 rounded-md text-[11px] font-bold transition bg-indigo-600 text-white shadow-xs'
+                        : 'hipass-btn py-1 rounded-md text-[11px] font-bold transition bg-slate-700 text-white shadow-xs';
+                } else {
+                    btn.className = 'hipass-btn py-1 rounded-md text-[11px] font-bold transition bg-white text-slate-600 border border-slate-200 hover:bg-slate-100';
+                }
+            });
+        }
+
+        function renderDeliveryRows() {
+            const container = document.getElementById('deliveryRowsContainer');
+            if (!container) return;
+            container.innerHTML = deliveryRows.map((row, idx) => `
+                <div class="grid grid-cols-12 gap-1 items-center">
+                    <input type="text" value="${escapeHtml(row.place)}" oninput="updateDeliveryRow(${idx}, 'place', this.value)" placeholder="납품처 ${idx + 1}" class="col-span-5 rounded-lg border border-emerald-300 bg-white px-2 py-1.5 text-xs text-slate-900 focus:border-emerald-500 outline-none">
+                    <input type="text" value="${escapeHtml(row.item)}" oninput="updateDeliveryRow(${idx}, 'item', this.value)" placeholder="품목" class="col-span-4 rounded-lg border border-emerald-300 bg-white px-2 py-1.5 text-xs text-slate-900 focus:border-emerald-500 outline-none">
+                    <input type="text" value="${escapeHtml(row.qty)}" oninput="updateDeliveryRow(${idx}, 'qty', this.value)" placeholder="수량" class="col-span-2 rounded-lg border border-emerald-300 bg-white px-1.5 py-1.5 text-xs text-slate-900 focus:border-emerald-500 outline-none">
+                    <button type="button" onclick="removeDeliveryRow(${idx})" class="col-span-1 h-7 rounded-lg bg-red-50 hover:bg-red-100 text-red-500 font-bold text-xs flex items-center justify-center" title="삭제">×</button>
+                </div>
+            `).join('');
+        }
+
+        function updateDeliveryRow(idx, field, val) {
+            if (deliveryRows[idx]) deliveryRows[idx][field] = val;
+        }
+
+        function addDeliveryRow() {
+            deliveryRows.push({ place: '', item: '', qty: '' });
+            renderDeliveryRows();
+        }
+
+        function removeDeliveryRow(idx) {
+            if (deliveryRows.length <= 1) deliveryRows[0] = { place: '', item: '', qty: '' };
+            else deliveryRows.splice(idx, 1);
+            renderDeliveryRows();
+        }
+
+        // ==========================================
+        // 작성자 & 차량 · 계기판 관리
+        // ==========================================
+        function getVehicles() {
+            return BOOT && Array.isArray(BOOT.vehicles) ? [...BOOT.vehicles] : [];
+        }
+
+        function renderStaffOptions() {
+            const select = document.getElementById('userNameSelect');
+            if (!select || !BOOT) return;
+            select.innerHTML = `<option value="${escapeHtml(BOOT.name)}">${escapeHtml(BOOT.name)}</option>`;
+            select.value = BOOT.name;
+            select.disabled = true;
+        }
+
+        function getLastOdoMap() {
+            try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.LAST_ODO) || '{}'); }
+            catch (e) { return {}; }
+        }
+
+        function saveLastOdo(vehicleName, odoVal) {
+            if (!vehicleName || !odoVal) return;
+            const map = getLastOdoMap();
+            map[vehicleName] = Number(odoVal);
+            localStorage.setItem(STORAGE_KEYS.LAST_ODO, JSON.stringify(map));
+        }
+
+        function renderVehicleOptions() {
+            const select = document.getElementById('vehicleSelect');
+            if (!select) return;
+            const vehicles = getVehicles();
+            const currentVal = select.value;
+
+            if (vehicles.length === 0) {
+                select.innerHTML = `<option value="">-- 차량 시트에 차량을 등록하세요 --</option>`;
+            } else {
+                select.innerHTML = vehicles.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
+                if (currentVal && vehicles.includes(currentVal)) select.value = currentVal;
+            }
+            handleVehicleChange();
+        }
+
+        function handleVehicleChange() {
+            const select = document.getElementById('vehicleSelect');
+            if (!select) return;
+            const val = select.value;
+            const odoStartInput = document.getElementById('odoStart');
+            const lastOdoHint = document.getElementById('lastOdoHint');
+
+            const sheetInfo = sheetOdoCache[val];
+            const localMap = getLastOdoMap();
+            const localOdo = localMap[val];
+
+            if (sheetInfo && sheetInfo.odo !== undefined && sheetInfo.odo !== '') {
+                odoStartInput.value = sheetInfo.odo;
+                lastOdoHint.textContent = '시트';
+                lastOdoHint.classList.remove('hidden');
+            } else if (localOdo !== undefined && localOdo !== '') {
+                odoStartInput.value = localOdo;
+                lastOdoHint.textContent = '자동';
+                lastOdoHint.classList.remove('hidden');
+            } else {
+                odoStartInput.value = '';
+                lastOdoHint.classList.add('hidden');
+            }
+
+            updateSheetOdoInfoUI(val);
+            resetOdoGapCheck();
+            calculateDistance();
+        }
+
+        function calculateDistance() {
+            const startVal = parseFloat(document.getElementById('odoStart').value);
+            const endVal = parseFloat(document.getElementById('odoEnd').value);
+            const distInput = document.getElementById('distanceKm');
+            if (!isNaN(startVal) && !isNaN(endVal) && endVal >= startVal) {
+                distInput.value = Math.round((endVal - startVal) * 10) / 10;
+            } else if (!document.getElementById('odoEnd').value) {
+                distInput.value = '';
+            }
+        }
+
+        async function fetchSheetLastOdo(notice = false) {
+            const btn = document.getElementById('refreshOdoBtn');
+            if (btn) { btn.disabled = true; btn.textContent = '조회중...'; }
+            try {
+                BOOT = await call('apiBoot');
+                sheetOdoCache = BOOT.lastOdo || {};
+                renderVehicleOptions();
+                renderVehicleManageList();
+                if (notice) showToast('구글 시트 최신 계기판을 불러왔습니다!');
+            } catch (e) {
+                showToast(e && e.message ? e.message : String(e), 'error');
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = '🔄 시트 조회'; }
+            }
+        }
+
+        function updateSheetOdoInfoUI(vehicleName) {
+            const dot = document.getElementById('sheetOdoDot');
+            const textEl = document.getElementById('sheetOdoText');
+            if (!dot || !textEl) return;
+
+            if (!vehicleName) {
+                dot.className = 'shrink-0 inline-block w-2 h-2 rounded-full bg-slate-300';
+                textEl.textContent = '차량 시트에 차량을 등록해 주세요.';
+                return;
+            }
+
+            const info = sheetOdoCache[vehicleName];
+            if (info && info.odo !== undefined && info.odo !== '') {
+                dot.className = 'shrink-0 inline-block w-2 h-2 rounded-full bg-emerald-500';
+                const shortDate = info.date ? String(info.date).slice(5) : '';
+                const meta = [shortDate, info.time, info.user].filter(Boolean).join(' ');
+                textEl.innerHTML = `시트 최종 <strong class="text-slate-900 font-mono">${Number(info.odo).toLocaleString()}km</strong>${meta ? ` <span class="text-slate-500">(${escapeHtml(meta)})</span>` : ''}`;
+            } else {
+                dot.className = 'shrink-0 inline-block w-2 h-2 rounded-full bg-blue-400';
+                textEl.textContent = '시트에 해당 차량의 이전 운행 기록이 없습니다.';
+            }
+        }
+
+        function resetOdoGapCheck() {
+            const check = document.getElementById('missingOdoCheck');
+            const badge = document.getElementById('odoGapBadge');
+            const desc = document.getElementById('odoGapDesc');
+            if (check) check.checked = false;
+            if (badge) { badge.textContent = ''; badge.classList.add('hidden'); }
+            if (desc) { desc.textContent = ''; desc.classList.add('hidden'); }
+            updateOdoGapStyle();
+        }
+
+        function checkOdoGap() {
+            const vehicleName = document.getElementById('vehicleSelect').value;
+            const check = document.getElementById('missingOdoCheck');
+            const badge = document.getElementById('odoGapBadge');
+            const desc = document.getElementById('odoGapDesc');
+            const sheetInfo = sheetOdoCache[vehicleName];
+            const odoStartVal = parseFloat(document.getElementById('odoStart').value);
+
+            if (sheetInfo && sheetInfo.odo !== undefined && !isNaN(odoStartVal)) {
+                const sheetOdo = Number(sheetInfo.odo);
+                const diff = Math.round((odoStartVal - sheetOdo) * 10) / 10;
+
+                if (diff > 0) {
+                    check.checked = true;
+                    badge.textContent = `공백 +${diff.toLocaleString()}km`;
+                    badge.className = 'shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-200 text-amber-900';
+                    badge.classList.remove('hidden');
+                    desc.textContent = `⚠️ 시트 최종(${sheetOdo.toLocaleString()}km)보다 출발 계기판이 ${diff.toLocaleString()}km 많습니다. 앞선 운행자 기록 누락으로 자동 표시됩니다.`;
+                    desc.className = 'text-[10px] text-amber-800 mt-1 leading-snug';
+                    desc.classList.remove('hidden');
+                } else if (diff < 0) {
+                    check.checked = false;
+                    badge.textContent = '사후 입력';
+                    badge.className = 'shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-100 text-blue-800';
+                    badge.classList.remove('hidden');
+                    desc.textContent = `ℹ️ 시트 최종(${sheetOdo.toLocaleString()}km)보다 작은 값입니다. 누락되었던 이전 운행 기록을 보충 입력합니다.`;
+                    desc.className = 'text-[10px] text-blue-700 mt-1 leading-snug';
+                    desc.classList.remove('hidden');
+                } else {
+                    check.checked = false;
+                    badge.classList.add('hidden');
+                    desc.classList.add('hidden');
+                }
+            }
+            updateOdoGapStyle();
+        }
+
+        function updateOdoGapStyle() {
+            const wrap = document.getElementById('odoGapAlertWrap');
+            const check = document.getElementById('missingOdoCheck');
+            const label = document.getElementById('missingOdoLabel');
+            if (!wrap || !check || !label) return;
+
+            if (check.checked) {
+                wrap.className = 'rounded-lg px-2.5 py-1.5 bg-amber-50 border border-amber-300 transition-colors';
+                label.className = 'text-[11px] font-bold text-amber-900 truncate';
+                label.textContent = '⚠️ 앞선 운행 기록 누락 의심 (시트 비고 자동 표시)';
+            } else {
+                wrap.className = 'rounded-lg px-2.5 py-1.5 bg-slate-50/80 border border-slate-200/70 transition-colors';
+                label.className = 'text-[11px] font-semibold text-slate-600 truncate';
+                label.textContent = '앞선 운행 기록 누락 의심 표시';
+            }
+        }
+
+        function renderVehicleManageList() {
+            const ul = document.getElementById('vehicleManageList');
+            if (!ul) return;
+            const list = getVehicles();
+            const odoMap = getLastOdoMap();
+
+            if (list.length === 0) {
+                ul.innerHTML = `<li class="py-4 text-center text-slate-400">차량 시트에 등록된 차량이 없습니다.</li>`;
+                return;
+            }
+
+            ul.innerHTML = list.map((v) => {
+                const info = sheetOdoCache[v];
+                const lastOdoVal = info && info.odo !== undefined ? info.odo : odoMap[v];
+                const lastOdo = lastOdoVal !== undefined ? `${Number(lastOdoVal).toLocaleString()} km` : '기록 없음';
+                const safeArg = v.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+                return `
+                    <li class="py-2.5 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="font-bold text-slate-800 truncate">${escapeHtml(v)}</p>
+                            <p class="text-[10px] text-slate-400">마지막 계기판: ${lastOdo}</p>
+                        </div>
+                        <button type="button" onclick="openQrModal('${safeArg}')" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold border border-indigo-200 transition active:scale-95">
+                            🏷️ QR 스티커
+                        </button>
+                    </li>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // 계기판 카메라 촬영 & 서버측 AI OCR
+        // ==========================================
+        function openCameraCapture() {
+            document.getElementById('dashboardCameraInput').click();
+        }
+
+        async function handleDashboardPhoto(event) {
+            const file = event.target.files && event.target.files[0];
+            event.target.value = '';
+            if (!file) return;
+
+            const status = document.getElementById('aiScanStatus');
+            const spinner = document.getElementById('aiScanSpinner');
+            const msg = document.getElementById('aiScanMsg');
+            status.classList.remove('hidden');
+            spinner.classList.remove('hidden');
+            msg.textContent = '계기판 숫자와 차량명 스티커를 인식 중...';
+
+            try {
+                const img = await createImageBitmap(file);
+                const c = document.createElement('canvas');
+                const s = Math.min(1, 1280 / Math.max(img.width, img.height));
+                c.width = Math.round(img.width * s);
+                c.height = Math.round(img.height * s);
+                c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+
+                const base64 = c.toDataURL('image/jpeg', 0.85).split(',')[1];
+                const r = await call('apiOcr', base64);
+
+                if (r && r.vehicleName && getVehicles().includes(r.vehicleName)) {
+                    document.getElementById('vehicleSelect').value = r.vehicleName;
+                    handleVehicleChange();
+                }
+                if (!r || !r.odometerKm) {
+                    throw new Error('숫자를 읽지 못했습니다.');
+                }
+                document.getElementById('odoEnd').value = Math.round(Number(r.odometerKm));
+                calculateDistance();
+                msg.textContent = `✅ 인식 완료 (${Math.round(Number(r.odometerKm)).toLocaleString()}km). 차량과 숫자를 확인해 주세요.`;
+                showToast('계기판 자동 인식이 완료되었습니다!');
+            } catch (e) {
+                msg.textContent = (e && e.message ? e.message : String(e)) + ' 직접 입력해 주세요.';
+                document.getElementById('odoEnd').focus();
+            } finally {
+                spinner.classList.add('hidden');
+            }
+        }
+
+        // ==========================================
+        // 차량 QR 스티커 발급 및 자동 인식 (?car=)
+        // ==========================================
+        function applyUrlQrParam() {
+            const applyCar = (car) => {
+                if (car && getVehicles().includes(car)) {
+                    setRole('company');
+                    document.getElementById('vehicleSelect').value = car;
+                    handleVehicleChange();
+                    showToast(`🏷️ QR 자동 인식: ${car} 선택 완료!`);
+                }
+            };
+
+            if (typeof google !== 'undefined' && google.script && google.script.url) {
+                google.script.url.getLocation((loc) => applyCar(loc && loc.parameter ? loc.parameter.car : ''));
+                return;
+            }
+
+            try {
+                const params = new URLSearchParams(window.location.search);
+                applyCar((params.get('car') || '').trim());
+            } catch (e) {
+                console.error('QR 파라미터 처리 오류:', e);
+            }
+        }
+
+        function openQrModal(vehicleName) {
+            currentQrVehicle = vehicleName;
+            document.getElementById('qrModal').classList.remove('hidden');
+
+            const isWebHosted = (window.location.protocol === 'https:' || window.location.protocol === 'http:')
+                && !window.location.hostname.includes('googleusercontent.com');
+            const baseUrl = isWebHosted
+                ? (window.location.origin + window.location.pathname)
+                : (BOOT && BOOT.url ? BOOT.url : '');
+            const sep = baseUrl.includes('?') ? '&' : '?';
+            const qrUrl = `${baseUrl}${sep}car=${encodeURIComponent(vehicleName)}`;
+
+            const hiddenBox = document.getElementById('qrHiddenBox');
+            hiddenBox.innerHTML = '';
+
+            if (typeof QRCode === 'undefined') {
+                showToast('QR 생성 라이브러리를 불러오지 못했습니다.', 'error');
+                return;
+            }
+
+            new QRCode(hiddenBox, {
+                text: qrUrl,
+                width: 260,
+                height: 260,
+                colorDark: '#0f172a',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.H
+            });
+
+            setTimeout(() => {
+                const canvas = document.getElementById('qrStickerCanvas');
+                const ctx = canvas.getContext('2d');
+                const W = 400;
+                const H = 500;
+                canvas.width = W;
+                canvas.height = H;
+
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, W, H);
+                ctx.strokeStyle = '#cbd5e1';
+                ctx.lineWidth = 4;
+                ctx.strokeRect(6, 6, W - 12, H - 12);
+
+                ctx.fillStyle = '#1e3a8a';
+                ctx.fillRect(14, 14, W - 28, 48);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 20px "Noto Sans KR", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('출장·차량운행 기록 QR', W / 2, 38);
+
+                const qrImg = hiddenBox.querySelector('img') || hiddenBox.querySelector('canvas');
+                if (qrImg) ctx.drawImage(qrImg, 70, 78, 260, 260);
+
+                ctx.fillStyle = '#fef08a';
+                ctx.fillRect(20, 356, W - 40, 86);
+                ctx.strokeStyle = '#eab308';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(20, 356, W - 40, 86);
+
+                ctx.fillStyle = '#0f172a';
+                const fontSize = vehicleName.length > 12 ? 26 : 34;
+                ctx.font = `bold ${fontSize}px "Noto Sans KR", sans-serif`;
+                ctx.fillText(vehicleName, W / 2, 400);
+
+                ctx.fillStyle = '#64748b';
+                ctx.font = '600 14px "Noto Sans KR", sans-serif';
+                ctx.fillText('스마트폰 카메라로 스캔하여 즉시 입력', W / 2, 468);
+            }, 120);
+        }
+
+        function closeQrModal() {
+            document.getElementById('qrModal').classList.add('hidden');
+        }
+
+        function downloadQrSticker() {
+            const canvas = document.getElementById('qrStickerCanvas');
+            if (!canvas) return;
+            const link = document.createElement('a');
+            link.download = `차량QR_${currentQrVehicle}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            showToast('QR 스티커 이미지가 저장되었습니다.');
+        }
+
+        function printQrSticker() {
+            const canvas = document.getElementById('qrStickerCanvas');
+            if (!canvas) return;
+            const dataUrl = canvas.toDataURL('image/png');
+            const win = window.open('', '_blank', 'width=450,height=600');
+            if (!win) {
+                showToast('팝업이 차단되었습니다. PNG 저장 후 인쇄해 주세요.', 'error');
+                return;
+            }
+            win.document.write(`
+                <!DOCTYPE html>
+                <html lang="ko">
+                <head>
+                    <meta charset="UTF-8">
+                    <title>QR 스티커 인쇄 - ${escapeHtml(currentQrVehicle)}</title>
+                    <style>
+                        body { margin: 0; padding: 20px; display: flex; justify-content: center; align-items: center; }
+                        img { width: 7.5cm; height: auto; border: 1px dashed #94a3b8; }
+                        @media print { body { padding: 0; } }
+                    </style>
+                </head>
+                <body>
+                    <img src="${dataUrl}" onload="window.print(); window.close();" />
+                </body>
+                </html>
+            `);
+            win.document.close();
+        }
+
+        // ==========================================
+        // 기록 저장 (apiSave) / 최근 목록 렌더링
+        // ==========================================
+        function getRecords() {
+            try {
+                const list = JSON.parse(localStorage.getItem(STORAGE_KEYS.RECORDS) || '[]');
+                return Array.isArray(list) ? list : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveRecords(records) {
+            localStorage.setItem(STORAGE_KEYS.RECORDS, JSON.stringify(records));
+        }
+
+        function recordToSheetRows(rec) {
+            const isDelivery = rec.category === '납품';
+            const deliveries = Array.isArray(rec.deliveries) ? rec.deliveries : [];
+
+            const destText = isDelivery && deliveries.length > 0
+                ? deliveries.map(d => d.place).filter(Boolean).join('\n')
+                : (rec.destination || '');
+
+            const itemText = isDelivery && deliveries.length > 0
+                ? deliveries.map(d => [d.item, d.qty].filter(Boolean).join(' ')).filter(Boolean).join('\n')
+                : '';
+
+            const qtyText = isDelivery && deliveries.length > 0
+                ? deliveries.map(d => d.qty).filter(Boolean).join('\n')
+                : '';
+
+            return [[
+                rec.tripDate,
+                rec.tripMonth,
+                rec.userName,
+                rec.roleLabel,
+                rec.startTime,
+                rec.endTime,
+                rec.category,
+                rec.scope || '',
+                isDelivery ? '납품' : (rec.purpose || ''),
+                destText,
+                itemText,
+                qtyText,
+                isDelivery ? (rec.deliveryHelper || '') : '',
+                rec.companions || '',
+                rec.vehicleName || '',
+                rec.odoStart || '',
+                rec.odoEnd || '',
+                rec.distanceKm || '',
+                rec.hiPass || '',
+                rec.fuelCost || '',
+                rec.tollCost || '',
+                rec.notes || ''
+            ]];
+        }
+
+        async function handleFormSubmit(event) {
+            event.preventDefault();
+            if (!BOOT) {
+                showLogin('로그인 후 기록을 저장할 수 있습니다.');
+                return;
+            }
+
+            const tripDate = document.getElementById('tripDate').value;
+            const userName = BOOT.name;
+            const startTime = document.getElementById('startTime').value;
+            const endTime = document.getElementById('endTime').value;
+            const companions = document.getElementById('companions').value.trim();
+            const notes = document.getElementById('notes').value.trim();
+
+            if (!tripDate || !userName || !startTime || !endTime) {
+                showToast('필수 항목(날짜, 출발·종료시간)을 모두 입력해 주세요.', 'error');
+                return;
+            }
+
+            const [y, m] = tripDate.split('-');
+            const tripMonth = `${y}년 ${parseInt(m, 10)}월`;
+            const scope = (currentCategory === '출장' || currentCategory === '납품') ? currentScope : '';
+
+            let destination = '';
+            let purpose = '';
+            let deliveries = [];
+            let deliveryHelper = '';
+
+            if (currentCategory === '납품') {
+                purpose = '납품';
+                deliveries = deliveryRows
+                    .map(r => ({
+                        place: (r.place || '').trim(),
+                        item: (r.item || '').trim(),
+                        qty: (r.qty || '').trim()
+                    }))
+                    .filter(r => r.place || r.item || r.qty);
+
+                if (deliveries.length === 0 || !deliveries[0].place) {
+                    showToast('최소 1곳 이상의 납품처를 입력해 주세요.', 'error');
+                    return;
+                }
+                deliveryHelper = document.getElementById('deliveryHelper').value.trim();
+            } else {
+                destination = document.getElementById('destination').value.trim();
+                purpose = document.getElementById('purpose').value.trim();
+                if (!destination || !purpose) {
+                    showToast('행선지와 출장목적을 입력해 주세요.', 'error');
+                    return;
+                }
+            }
+
+            let roleLabel = '';
+            let vehicleName = '';
+            let odoStart = '';
+            let odoEnd = '';
+            let distanceKm = '';
+            let hiPass = '';
+            let fuelCost = '';
+            let tollCost = '';
+            let missingSuspected = false;
+            let finalNotes = notes;
+
+            if (currentRole === 'company') {
+                roleLabel = '납품·회사차';
+                vehicleName = document.getElementById('vehicleSelect').value;
+                if (!vehicleName) {
+                    showToast('차량을 선택해 주세요.', 'error');
+                    return;
+                }
+                odoStart = document.getElementById('odoStart').value;
+                odoEnd = document.getElementById('odoEnd').value;
+                distanceKm = document.getElementById('distanceKm').value;
+                hiPass = currentHiPass;
+                fuelCost = document.getElementById('fuelCost').value;
+                tollCost = document.getElementById('tollCost').value;
+
+                if (odoStart && odoEnd && Number(odoEnd) < Number(odoStart)) {
+                    showToast('현재 계기판은 이전 계기판보다 크거나 같아야 합니다.', 'error');
+                    return;
+                }
+
+                const missingCheck = document.getElementById('missingOdoCheck');
+                const sheetInfo = sheetOdoCache[vehicleName];
+                const sheetOdo = (sheetInfo && sheetInfo.odo !== undefined) ? Number(sheetInfo.odo) : null;
+                const startNum = odoStart ? Number(odoStart) : null;
+                const gap = (sheetOdo !== null && startNum !== null) ? Math.round((startNum - sheetOdo) * 10) / 10 : 0;
+
+                if ((missingCheck && missingCheck.checked) || gap > 0) {
+                    missingSuspected = true;
+                    const gapTag = gap > 0
+                        ? `[⚠️누락의심: 시트 ${sheetOdo.toLocaleString()}→출발 ${startNum.toLocaleString()} (+${gap}km)]`
+                        : `[⚠️앞선운행 누락의심]`;
+                    finalNotes = finalNotes ? `${gapTag} ${finalNotes}` : gapTag;
+                }
+            } else if (currentRole === 'personal') {
+                roleLabel = '자가용';
+                hiPass = currentHiPass;
+                fuelCost = document.getElementById('fuelCost').value;
+                tollCost = document.getElementById('tollCost').value;
+            } else {
+                roleLabel = '대중, 도보 등';
+            }
+
+            const record = {
+                id: 'rec_' + Date.now(),
+                createdAt: new Date().toISOString(),
+                tripDate,
+                tripMonth,
+                userName,
+                role: currentRole,
+                roleLabel,
+                startTime,
+                endTime,
+                category: currentCategory,
+                scope,
+                destination,
+                purpose,
+                deliveries,
+                deliveryHelper,
+                companions,
+                vehicleName,
+                odoStart,
+                odoEnd,
+                distanceKm,
+                hiPass,
+                fuelCost,
+                tollCost,
+                notes: finalNotes,
+                missingSuspected,
+                synced: false
+            };
+
+            const submitBtn = document.getElementById('submitBtn');
+            const submitBtnText = document.getElementById('submitBtnText');
+            submitBtn.disabled = true;
+            submitBtnText.textContent = '구글 시트 저장 중...';
+
+            try {
+                await call('apiSave', recordToSheetRows(record)[0]);
+                record.synced = true;
+            } catch (err) {
+                const errMsg = err && err.message ? err.message : String(err);
+                showToast('저장 실패: ' + errMsg, 'error');
+                if (errMsg.includes('AUTH')) showLogin('다시 로그인해 주세요.');
+                return;
+            } finally {
+                submitBtn.disabled = false;
+                submitBtnText.textContent = '기록 저장 및 시트 전송';
+            }
+
+            if (currentRole === 'company' && vehicleName && odoEnd) {
+                saveLastOdo(vehicleName, odoEnd);
+                const prevSheetOdo = (sheetOdoCache[vehicleName] && Number(sheetOdoCache[vehicleName].odo)) || 0;
+                if (Number(odoEnd) >= prevSheetOdo) {
+                    sheetOdoCache[vehicleName] = {
+                        odo: Number(odoEnd),
+                        date: tripDate,
+                        time: endTime,
+                        user: userName
+                    };
+                }
+            }
+
+            const records = getRecords();
+            records.unshift(record);
+            saveRecords(records);
+            if (Array.isArray(sheetAllRecordsCache)) {
+                sheetAllRecordsCache.push(record);
+            }
+            renderHistory();
+            renderVehicleManageList();
+
+            document.getElementById('odoEnd').value = '';
+            document.getElementById('distanceKm').value = '';
+            document.getElementById('destination').value = '';
+            document.getElementById('purpose').value = currentCategory === '납품' ? '납품' : '';
+            document.getElementById('deliveryHelper').value = '';
+            document.getElementById('companions').value = '';
+            document.getElementById('fuelCost').value = '';
+            document.getElementById('tollCost').value = '';
+            document.getElementById('notes').value = '';
+            setHiPass('미사용');
+            deliveryRows = [{ place: '', item: '', qty: '' }];
+            renderDeliveryRows();
+            if (currentRole === 'company') handleVehicleChange();
+
+            showToast('구글 시트 전송 및 저장이 완료되었습니다!');
+        }
+
+        function renderHistory() {
+            const records = getRecords();
+            const countEl = document.getElementById('recordCount');
+            const navBadge = document.getElementById('navBadge');
+            const listEl = document.getElementById('historyList');
+            if (!listEl) return;
+
+            if (countEl) countEl.textContent = records.length;
+            if (navBadge) {
+                if (records.length > 0) {
+                    navBadge.textContent = records.length > 99 ? '99+' : records.length;
+                    navBadge.classList.remove('hidden');
+                } else {
+                    navBadge.classList.add('hidden');
+                }
+            }
+
+            if (records.length === 0) {
+                listEl.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center border border-slate-200/80 text-slate-400 text-xs">아직 저장된 출장·운행 기록이 없습니다.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = records.map(rec => {
+                const catBadge = rec.category === '납품'
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : (rec.category === '본/분점이동' ? 'bg-indigo-100 text-indigo-800' : 'bg-blue-100 text-blue-800');
+                const syncBadge = rec.synced
+                    ? '<span class="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded-md border border-emerald-200">시트 전송됨</span>'
+                    : '<span class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">로컬 저장</span>';
+
+                let detailHtml = '';
+                if (rec.category === '납품' && Array.isArray(rec.deliveries) && rec.deliveries.length > 0) {
+                    const itemsHtml = rec.deliveries.map((d, i) =>
+                        `<li class="text-xs text-slate-800"><span class="font-bold text-emerald-700">${i + 1}. ${escapeHtml(d.place)}</span> ${d.item ? `· ${escapeHtml(d.item)}` : ''} ${d.qty ? `(${escapeHtml(d.qty)})` : ''}</li>`
+                    ).join('');
+                    detailHtml = `<p class="text-[11px] text-slate-600 mt-1">출장목적: <strong class="text-emerald-700">${escapeHtml(rec.purpose || '납품')}</strong></p>`
+                        + `<ul class="space-y-0.5 mt-0.5">${itemsHtml}</ul>`
+                        + (rec.deliveryHelper ? `<p class="text-[11px] text-emerald-700 mt-0.5">보조인력: <strong>${escapeHtml(rec.deliveryHelper)}</strong></p>` : '');
+                } else {
+                    detailHtml = `<p class="text-xs font-bold text-slate-900 mt-1">${escapeHtml(rec.destination)} <span class="font-normal text-slate-600">· 출장목적: ${escapeHtml(rec.purpose)}</span></p>`;
+                }
+
+                const hiPassTag = rec.hiPass === '사용'
+                    ? ' <span class="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded border border-indigo-200">🛣️ 하이패스</span>' : '';
+                const missingTag = rec.missingSuspected
+                    ? ' <span class="text-[10px] font-bold text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded border border-amber-300">⚠️ 누락의심</span>' : '';
+                const carInfo = rec.vehicleName
+                    ? `<p class="text-[11px] text-slate-600 mt-1">🚐 ${escapeHtml(rec.vehicleName)} ${rec.distanceKm ? `· <strong class="text-blue-700">${escapeHtml(rec.distanceKm)}km</strong>` : ''} ${rec.odoEnd ? `(${Number(rec.odoStart || 0).toLocaleString()} → ${Number(rec.odoEnd).toLocaleString()})` : ''}${hiPassTag}${missingTag}</p>`
+                    : `<p class="text-[11px] text-slate-500 mt-1">${rec.role === 'personal' ? '🚗' : '🚶'} ${escapeHtml(rec.roleLabel)}${hiPassTag}</p>`;
+
+                return `
+                    <div class="bg-white rounded-2xl p-3.5 shadow-xs border border-slate-200/80 space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${catBadge}">${escapeHtml(rec.category)}</span>
+                                ${rec.scope ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600">${escapeHtml(rec.scope)}</span>` : ''}
+                                <span class="text-xs font-bold text-slate-900">${escapeHtml(rec.tripDate)}</span>
+                                <span class="text-[11px] text-slate-500">${escapeHtml(rec.startTime)}~${escapeHtml(rec.endTime)}</span>
+                            </div>
+                            ${syncBadge}
+                        </div>
+                        <div class="flex items-center justify-between text-[11px] text-slate-600">
+                            <span>작성자: <strong class="text-slate-800">${escapeHtml(rec.userName)}</strong> ${rec.companions ? `(동승: ${escapeHtml(rec.companions)})` : ''}</span>
+                        </div>
+                        ${detailHtml}
+                        ${carInfo}
+                        <div class="pt-2 mt-1 border-t border-slate-100 flex items-center justify-end gap-1.5">
+                            <button type="button" onclick="copySingleRecord('${rec.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition">행 복사</button>
+                            <button type="button" onclick="openConfirmModal('deleteOne', '${rec.id}')" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-[11px] font-bold transition">삭제</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function copySingleRecord(id) {
+            const rec = getRecords().find(r => r.id === id);
+            if (!rec) return;
+            const tsv = recordToSheetRows(rec).map(row => row.join('\t')).join('\n');
+            if (copyTextToClipboard(tsv)) showToast('해당 기록이 복사되었습니다.');
+            else showToast('복사에 실패했습니다.', 'error');
+        }
+
+        function copyAllForSheet() {
+            const records = getRecords();
+            if (records.length === 0) return showToast('복사할 기록이 없습니다.', 'error');
+            const allRows = [];
+            records.slice().reverse().forEach(rec => recordToSheetRows(rec).forEach(r => allRows.push(r.join('\t'))));
+            if (copyTextToClipboard(allRows.join('\n'))) showToast(`총 ${allRows.length}행이 복사되었습니다!`);
+            else showToast('복사에 실패했습니다.', 'error');
+        }
+
+        function exportToCSV() {
+            const records = getRecords();
+            if (records.length === 0) return showToast('내보낼 기록이 없습니다.', 'error');
+            const headers = [
+                '날짜', '출장월', '성명', '작성자구분', '출발시간', '종료시간',
+                '업무구분', '관내/관외', '출장목적', '행선지(납품처)', '납품품목', '수량',
+                '보조인력', '동승자', '차량명/번호', '이전계기판', '현재계기판',
+                '총주행량(km)', '하이패스', '주유비', '통행·주차비', '비고'
+            ];
+            const lines = [headers.join(',')];
+            records.slice().reverse().forEach(rec => {
+                recordToSheetRows(rec).forEach(row => {
+                    lines.push(row.map(cell => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(','));
+                });
+            });
+            const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `출장_차량_납품기록_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('CSV 파일이 다운로드되었습니다.');
+        }
+
+        // ==========================================
+        // 관리자 전용 직원 관리
+        // ==========================================
+        async function loadAdminStaffList(showNotice = false) {
+            if (!BOOT || !BOOT.admin) return;
+            const btn = document.getElementById('admRefreshBtn');
+            if (btn) btn.disabled = true;
+            try {
+                const list = await call('apiAdminList');
+                renderAdminStaffList(list);
+                if (showNotice) showToast(`직원 목록 ${list.length}명을 불러왔습니다.`);
+            } catch (e) {
+                showToast(e && e.message ? e.message : String(e), 'error');
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        async function addAdminStaff() {
+            const nameInput = document.getElementById('admName');
+            const emailInput = document.getElementById('admEmail');
+            const btn = document.getElementById('admAddBtn');
+            btn.disabled = true;
+            try {
+                const list = await call('apiAdminAdd', nameInput.value, emailInput.value);
+                nameInput.value = '';
+                emailInput.value = '';
+                renderAdminStaffList(list);
+                showToast('직원이 등록되었습니다. 해당 이메일로 OTP 로그인할 수 있습니다.');
+            } catch (e) {
+                showToast(e && e.message ? e.message : String(e), 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function updateAdminStaff(email, field, value) {
+            try {
+                const list = await call('apiAdminSet', email, field, value);
+                renderAdminStaffList(list);
+                showToast('직원 상태/권한이 변경되었습니다.');
+            } catch (e) {
+                showToast(e && e.message ? e.message : String(e), 'error');
+            }
+        }
+
+        function renderAdminStaffList(list) {
+            const ul = document.getElementById('admList');
+            if (!ul) return;
+            const statusMeta = {
+                Y: { text: '사용', cls: 'bg-emerald-50 text-emerald-700 border border-emerald-200' },
+                N: { text: '대기', cls: 'bg-amber-50 text-amber-800 border border-amber-200' },
+                '삭제': { text: '삭제됨', cls: 'bg-red-50 text-red-600 border border-red-200' }
+            };
+
+            ul.replaceChildren(...list.map((s) => {
+                const li = document.createElement('li');
+                li.className = 'py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2';
+
+                const info = document.createElement('div');
+                info.className = 'min-w-0';
+
+                const st = statusMeta[s.status] || statusMeta.N;
+                const roleBadge = s.admin
+                    ? '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-bold">👑 관리자</span>'
+                    : '<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-bold">🚐 운행자</span>';
+
+                info.innerHTML = `
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="font-bold text-slate-900">${escapeHtml(s.name)}</span>
+                        ${roleBadge}
+                        <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${st.cls}">${st.text}</span>
+                    </div>
+                    <p class="text-[10px] font-mono text-slate-500 truncate mt-0.5">${escapeHtml(s.email)}</p>
+                `;
+
+                const actions = document.createElement('div');
+                actions.className = 'flex flex-wrap items-center gap-1 shrink-0';
+
+                const makeBtn = (text, cls, handler) => {
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.textContent = text;
+                    b.className = `px-2.5 py-1 rounded-lg text-[10px] font-bold transition ${cls}`;
+                    b.onclick = async () => { b.disabled = true; await handler(); b.disabled = false; };
+                    return b;
+                };
+
+                if (s.status !== 'Y') {
+                    actions.append(makeBtn(s.status === '삭제' ? '복구' : '사용', 'bg-emerald-600 hover:bg-emerald-700 text-white', () => updateAdminStaff(s.email, 'status', 'Y')));
+                } else {
+                    actions.append(makeBtn('대기', 'bg-slate-100 hover:bg-slate-200 text-slate-600', () => updateAdminStaff(s.email, 'status', 'N')));
+                }
+
+                if (s.status !== '삭제') {
+                    actions.append(makeBtn(
+                        s.admin ? '관리자 해제' : '관리자 지정',
+                        'bg-indigo-50 hover:bg-indigo-100 text-indigo-700',
+                        () => updateAdminStaff(s.email, 'role', s.admin ? '직원' : '관리자')
+                    ));
+                    actions.append(makeBtn(
+                        '삭제',
+                        'bg-red-50 hover:bg-red-100 text-red-600',
+                        () => {
+                            openCustomConfirm(
+                                `${s.name} 직원을 삭제할까요?`,
+                                '삭제하면 해당 기기의 접속이 즉시 차단되며, 기존 운행 기록은 유지됩니다.',
+                                () => updateAdminStaff(s.email, 'status', '삭제'),
+                                '삭제하기'
+                            );
+                        }
+                    ));
+                }
+
+                li.append(info, actions);
+                return li;
+            }));
+        }
+
+        // ==========================================
+        // 5대 공식 보고서 출력
+        // ==========================================
+        function normalizeRecordForReport(rec) {
+            const isDelivery = rec.category === '납품' || rec.purpose === '납품';
+            const deliveries = Array.isArray(rec.deliveries) ? rec.deliveries : [];
+
+            const destText = rec.destination
+                ? rec.destination
+                : deliveries.map(d => d.place).filter(Boolean).join('\n');
+
+            const itemText = rec.itemText !== undefined
+                ? rec.itemText
+                : deliveries.map(d => [d.item, d.qty].filter(Boolean).join(' ')).filter(Boolean).join('\n');
+
+            const roleLabel = rec.roleLabel || (rec.role === 'personal' ? '자가용' : (rec.role === 'passenger' ? '대중, 도보 등' : '납품·회사차'));
+
+            return {
+                tripDate: String(rec.tripDate || '').trim(),
+                tripMonth: String(rec.tripMonth || '').trim(),
+                userName: String(rec.userName || '').trim(),
+                roleLabel,
+                startTime: String(rec.startTime || '').trim(),
+                endTime: String(rec.endTime || '').trim(),
+                category: String(rec.category || (isDelivery ? '납품' : '출장')).trim(),
+                scope: String(rec.scope || '').trim(),
+                purpose: isDelivery ? '납품' : String(rec.purpose || '').trim(),
+                destination: String(destText || '').trim(),
+                itemText: String(itemText || '').trim(),
+                deliveryHelper: String(rec.deliveryHelper || '').trim(),
+                companions: String(rec.companions || '').trim(),
+                vehicleName: String(rec.vehicleName || '').trim(),
+                odoStart: rec.odoStart !== '' && rec.odoStart !== undefined ? Number(rec.odoStart) : null,
+                odoEnd: rec.odoEnd !== '' && rec.odoEnd !== undefined ? Number(rec.odoEnd) : null,
+                distanceKm: rec.distanceKm !== '' && rec.distanceKm !== undefined ? Number(rec.distanceKm) : null,
+                hiPass: String(rec.hiPass || '').trim(),
+                notes: String(rec.notes || '').trim()
+            };
+        }
+
+        function getReportDataset() {
+            const raw = Array.isArray(sheetAllRecordsCache) ? sheetAllRecordsCache : getRecords();
+            return raw.map(normalizeRecordForReport);
+        }
+
+        async function fetchAllRecordsFromSheet(showNotice = false) {
+            if (isFetchingAllRecords) return;
+            const infoEl = document.getElementById('reportSourceInfo');
+            const btn = document.getElementById('syncReportSheetBtn');
+
+            isFetchingAllRecords = true;
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<span>⏳</span><span>동기화 중...</span>';
+            }
+
+            try {
+                const records = await call('apiRecords');
+                sheetAllRecordsCache = Array.isArray(records) ? records : [];
+                if (infoEl) infoEl.textContent = `✅ 구글 시트(law) 누적 ${sheetAllRecordsCache.length}건 동기화됨`;
+                if (showNotice) showToast(`구글 시트 누적 기록 ${sheetAllRecordsCache.length}건을 불러왔습니다!`);
+            } catch (err) {
+                sheetAllRecordsCache = null;
+                if (infoEl) infoEl.textContent = '⚠️ 시트 조회 실패 (이 기기 로컬 기록 표시)';
+                if (showNotice) showToast(err && err.message ? err.message : String(err), 'error');
+            } finally {
+                isFetchingAllRecords = false;
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = '<span>🔄</span><span>시트 동기화</span>';
+                }
+                renderReport();
+            }
+        }
+
+        function selectReportType(type) {
+            currentReportType = type;
+            ['vehicle', 'delivery', 'trip', 'branch', 'all'].forEach(t => {
+                const btn = document.getElementById(`repBtn-${t}`);
+                if (!btn) return;
+                btn.className = t === type
+                    ? 'rep-type-btn shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-bold transition bg-slate-900 text-white shadow-xs'
+                    : 'rep-type-btn shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-semibold transition bg-white text-slate-600 border border-slate-200 hover:bg-slate-100';
+            });
+
+            const isDaily = (type === 'vehicle' || type === 'delivery');
+            document.getElementById('reportDateFilterWrap').classList.toggle('hidden', !isDaily);
+            document.getElementById('reportMonthFilterWrap').classList.toggle('hidden', isDaily);
+            document.getElementById('reportUnitHint').textContent = isDaily
+                ? '1일 단위 리포트 · A4 가로 인쇄 최적화'
+                : '월 단위 리포트 · A4 가로 인쇄 최적화';
+            renderReport();
+        }
+
+        function calcDurationMinutes(startTime, endTime) {
+            if (!startTime || !endTime) return 0;
+            const [sh, sm] = startTime.split(':').map(Number);
+            const [eh, em] = endTime.split(':').map(Number);
+            if ([sh, sm, eh, em].some(isNaN)) return 0;
+            let diff = (eh * 60 + em) - (sh * 60 + sm);
+            if (diff < 0) diff += 24 * 60;
+            return diff;
+        }
+
+        function calcDurationText(startTime, endTime) {
+            const diff = calcDurationMinutes(startTime, endTime);
+            if (!startTime || !endTime) return '';
+            return `${Math.floor(diff / 60)}시간 ${String(diff % 60).padStart(2, '0')}분`;
+        }
+
+        function getTravelMethodText(rec) {
+            if (rec.vehicleName) return rec.vehicleName;
+            if (rec.roleLabel === '자가용') return '자차';
+            return rec.roleLabel || '대중, 도보 등';
+        }
+
+        function formatMonthTitle(ym) {
+            if (!ym || !ym.includes('-')) return '';
+            const [y, m] = ym.split('-');
+            return `${y}년 ${parseInt(m, 10)}월`;
+        }
+
+        function renderReportKpiCards(cards) {
+            const bar = document.getElementById('reportKpiBar');
+            if (!bar) return;
+            bar.innerHTML = cards.map(c => `
+                <div class="bg-white rounded-xl px-3.5 py-2.5 border border-slate-200/80 shadow-xs flex items-center justify-between">
+                    <div class="min-w-0">
+                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">${escapeHtml(c.label)}</p>
+                        <p class="text-base font-extrabold ${c.valueClass || 'text-slate-900'} report-num mt-0.5 truncate">${escapeHtml(c.value)}</p>
+                    </div>
+                    <span class="text-lg shrink-0 opacity-85">${c.icon || ''}</span>
+                </div>
+            `).join('');
+        }
+
+        function buildReportHeaderHtml(title, engSub, periodLabel, showApproval = true) {
+            const approvalHtml = showApproval ? `
+                <table class="approval-table shrink-0" style="width:176px;">
+                    <tr>
+                        <th rowspan="2" style="width:26px; font-size:10px; line-height:1.2;">결<br>재</th>
+                        <th style="width:75px; height:22px;">담 당</th>
+                        <th style="width:75px; height:22px;">원 장</th>
+                    </tr>
+                    <tr>
+                        <td style="height:46px;"></td>
+                        <td style="height:46px;"></td>
+                    </tr>
+                </table>
+            ` : '';
+
+            return `
+                <div class="flex items-start justify-between gap-4 pb-4 mb-4 border-b-2 border-slate-900">
+                    <div class="space-y-1.5">
+                        <p class="text-[10px] font-bold tracking-[0.22em] text-blue-600 uppercase">${escapeHtml(engSub)}</p>
+                        <div class="flex items-baseline gap-3 flex-wrap">
+                            <h3 class="text-2xl font-extrabold tracking-tight text-slate-900">${escapeHtml(title)}</h3>
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 text-xs font-bold report-num border border-slate-200">
+                                ${escapeHtml(periodLabel)}
+                            </span>
+                        </div>
+                    </div>
+                    ${approvalHtml}
+                </div>
+            `;
+        }
+
+        function buildReportFooterHtml(summaryText) {
+            const nowStr = new Date().toLocaleString('ko-KR', { hour12: false });
+            const sourceLabel = Array.isArray(sheetAllRecordsCache) ? '구글 시트(law) 실시간 누적 데이터' : '기기 로컬 저장 데이터';
+            return `
+                <div class="mt-4 pt-2.5 border-t border-slate-200 flex items-center justify-between text-[10px] text-slate-400">
+                    <span>${escapeHtml(summaryText)}</span>
+                    <span>출처: ${sourceLabel} · 출력: ${nowStr}</span>
+                </div>
+            `;
+        }
+
+        function renderReport() {
+            const box = document.getElementById('reportRenderBox');
+            if (!box) return;
+            const allData = getReportDataset();
+            const targetDate = document.getElementById('reportDateInput').value;
+            const targetMonth = document.getElementById('reportMonthInput').value;
+
+            if (currentReportType === 'vehicle') box.innerHTML = buildVehicleLogReportHtml(allData, targetDate);
+            else if (currentReportType === 'delivery') box.innerHTML = buildDeliveryLogReportHtml(allData, targetDate);
+            else if (currentReportType === 'trip') box.innerHTML = buildTripRegisterHtml(allData, targetMonth, 'trip');
+            else if (currentReportType === 'branch') box.innerHTML = buildTripRegisterHtml(allData, targetMonth, 'branch');
+            else box.innerHTML = buildTripRegisterHtml(allData, targetMonth, 'all');
+        }
+
+        function buildVehicleLogReportHtml(allData, targetDate) {
+            const dayRecords = allData.filter(r => r.tripDate === targetDate && r.vehicleName);
+            const carList = [...getVehicles()];
+            dayRecords.forEach(r => { if (r.vehicleName && !carList.includes(r.vehicleName)) carList.push(r.vehicleName); });
+
+            let totalKmAll = 0;
+            let activeCarsCount = 0;
+            let gapWarnCount = 0;
+            const idleCars = [];
+            let bodyRowsHtml = '';
+
+            carList.forEach(car => {
+                const carDayRows = dayRecords
+                    .filter(r => r.vehicleName === car)
+                    .sort((a, b) => (a.startTime || '').localeCompare(b.startTime || '') || (a.odoStart || 0) - (b.odoStart || 0));
+
+                let maxAccumOdo = null;
+                carDayRows.forEach(r => {
+                    if (r.odoEnd !== null && !isNaN(r.odoEnd) && (maxAccumOdo === null || r.odoEnd > maxAccumOdo)) maxAccumOdo = r.odoEnd;
+                });
+                if (maxAccumOdo === null) {
+                    allData.forEach(r => {
+                        if (r.vehicleName === car && r.tripDate <= targetDate && r.odoEnd !== null && !isNaN(r.odoEnd) && (maxAccumOdo === null || r.odoEnd > maxAccumOdo)) {
+                            maxAccumOdo = r.odoEnd;
+                        }
+                    });
+                }
+
+                if (carDayRows.length === 0) {
+                    idleCars.push({ name: car, odo: maxAccumOdo });
+                    return;
+                }
+
+                activeCarsCount++;
+                const totalDayKm = carDayRows.reduce((sum, r) => {
+                    const dist = (r.distanceKm !== null && !isNaN(r.distanceKm))
+                        ? r.distanceKm
+                        : ((r.odoStart !== null && r.odoEnd !== null && r.odoEnd >= r.odoStart) ? (r.odoEnd - r.odoStart) : 0);
+                    return sum + dist;
+                }, 0);
+                totalKmAll += totalDayKm;
+
+                carDayRows.forEach((rec, i) => {
+                    const dist = (rec.distanceKm !== null && !isNaN(rec.distanceKm))
+                        ? rec.distanceKm
+                        : ((rec.odoStart !== null && rec.odoEnd !== null) ? Math.max(0, rec.odoEnd - rec.odoStart) : 0);
+
+                    let gapWarn = '';
+                    if (i > 0 && carDayRows[i - 1].odoEnd !== null && rec.odoStart !== null && rec.odoStart > carDayRows[i - 1].odoEnd) {
+                        gapWarn = `누락의심 +${(rec.odoStart - carDayRows[i - 1].odoEnd).toLocaleString()}km`;
+                        gapWarnCount++;
+                    } else if (rec.notes && rec.notes.includes('누락의심')) {
+                        gapWarnCount++;
+                    }
+
+                    const firstCell = i === 0
+                        ? `<td rowspan="${carDayRows.length}" class="report-cell-car" style="width:14%;">${escapeHtml(car)}</td>` : '';
+                    const summaryCells = i === 0
+                        ? `<td rowspan="${carDayRows.length}" class="report-cell-summary report-num font-bold text-blue-700" style="width:8%;">${totalDayKm.toLocaleString()} km</td>
+                           <td rowspan="${carDayRows.length}" class="report-cell-summary report-num font-semibold text-slate-700" style="width:10%;">${maxAccumOdo !== null ? maxAccumOdo.toLocaleString() : '-'}</td>` : '';
+
+                    const noteParts = [];
+                    if (gapWarn) noteParts.push(`<span class="inline-block px-1.5 py-0.5 rounded bg-red-50 text-red-700 border border-red-200 font-bold text-[10px]">⚠️ ${escapeHtml(gapWarn)}</span>`);
+                    if (rec.hiPass === '사용') noteParts.push(`<span class="inline-block px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold text-[10px]">하이패스</span>`);
+                    if (rec.notes) noteParts.push(`<span class="text-slate-600 text-[10.5px]">${escapeHtml(rec.notes)}</span>`);
+
+                    bodyRowsHtml += `
+                        <tr>
+                            ${firstCell}
+                            <td class="report-multiline font-medium text-slate-800" style="width:24%;">${escapeHtml(rec.destination)}</td>
+                            <td style="width:8%;" class="font-semibold">${escapeHtml(rec.userName)}</td>
+                            <td style="width:11%;" class="report-num text-slate-600">${escapeHtml(rec.startTime)} ~ ${escapeHtml(rec.endTime)}</td>
+                            <td style="width:8%;" class="report-num text-slate-600">${rec.odoStart !== null ? rec.odoStart.toLocaleString() : '-'}</td>
+                            <td style="width:8%;" class="report-num font-semibold text-slate-900">${rec.odoEnd !== null ? rec.odoEnd.toLocaleString() : '-'}</td>
+                            <td style="width:6%;" class="report-num font-bold text-slate-900">${dist.toLocaleString()}</td>
+                            ${summaryCells}
+                            <td style="width:11%; text-align:left;">${noteParts.join(' ')}</td>
+                        </tr>`;
+                });
+            });
+
+            if (!bodyRowsHtml) {
+                bodyRowsHtml = `<tr><td colspan="10" style="padding:36px; color:#94a3b8; font-weight:500;">${escapeHtml(targetDate)}에 기록된 차량 운행 내역이 없습니다.</td></tr>`;
+            }
+
+            const idleSummaryHtml = idleCars.length > 0 ? `
+                <div class="mt-3 px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
+                    <span class="font-bold text-slate-600">금일 미운행 차량 (${idleCars.length}대):</span>
+                    ${idleCars.map(c => `<span class="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-600">${escapeHtml(c.name)}${c.odo !== null ? ` <span class="text-slate-400 report-num">(${c.odo.toLocaleString()}km)</span>` : ''}</span>`).join('')}
+                </div>` : '';
+
+            renderReportKpiCards([
+                { label: '금일 운행건수', value: `${dayRecords.length}건`, icon: '📝' },
+                { label: '가동 차량', value: `${activeCarsCount} / ${carList.length}대`, icon: '🚐' },
+                { label: '금일 총 주행거리', value: `${totalKmAll.toLocaleString()} km`, valueClass: 'text-blue-600', icon: '🛣️' },
+                { label: '계기판 누락 점검', value: gapWarnCount > 0 ? `의심 ${gapWarnCount}건` : '이상 없음', valueClass: gapWarnCount > 0 ? 'text-red-600' : 'text-emerald-600', icon: gapWarnCount > 0 ? '⚠️' : '✅' }
+            ]);
+
+            return `
+                <div>
+                    ${buildReportHeaderHtml('차량운행일지', 'DAILY VEHICLE LOG', targetDate, true)}
+                    <table class="report-table">
+                        <thead>
+                            <tr><th>차량</th><th>행선지</th><th>운전자</th><th>운행시간</th><th>출발전(km)</th><th>도착후(km)</th><th>운행(km)</th><th>금일합계</th><th>누적(km)</th><th>비고</th></tr>
+                        </thead>
+                        <tbody>${bodyRowsHtml}</tbody>
+                    </table>
+                    ${idleSummaryHtml}
+                    ${buildReportFooterHtml(`총 운행 ${dayRecords.length}건 · 가동차량 ${activeCarsCount}대 · 금일 총 주행 ${totalKmAll.toLocaleString()}km`)}
+                </div>`;
+        }
+
+        function buildDeliveryLogReportHtml(allData, targetDate) {
+            const rows = allData
+                .filter(r => r.tripDate === targetDate && (r.category === '납품' || r.purpose === '납품'))
+                .sort((a, b) => (a.startTime || '').localeCompare(b.startTime || ''));
+
+            const uniquePlaces = new Set();
+            let inAreaCount = 0;
+            let outAreaCount = 0;
+            rows.forEach(r => {
+                if (r.scope === '관외') outAreaCount++; else inAreaCount++;
+                (r.destination || '').split('\n').map(s => s.trim()).filter(Boolean).forEach(p => uniquePlaces.add(p));
+            });
+
+            let bodyHtml = '';
+            if (rows.length === 0) {
+                bodyHtml = `<tr><td colspan="9" style="padding:36px; color:#94a3b8; font-weight:500;">${escapeHtml(targetDate)}에 기록된 납품 내역이 없습니다.</td></tr>`;
+            } else {
+                bodyHtml = rows.map((r, i) => {
+                    const helperFormatted = r.deliveryHelper ? r.deliveryHelper.replace(/,\s*/g, '\n') : '-';
+                    const scopeBadge = (r.scope === '관외')
+                        ? '<span class="inline-block px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold">관외</span>'
+                        : '<span class="inline-block px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-bold">관내</span>';
+                    return `
+                        <tr>
+                            <td style="width:5%;" class="report-num font-bold text-slate-500">${i + 1}</td>
+                            <td style="width:14%;" class="font-bold text-slate-800">${escapeHtml(r.vehicleName || r.roleLabel)}</td>
+                            <td style="width:8%;" class="font-semibold">${escapeHtml(r.userName)}</td>
+                            <td class="report-multiline text-center text-slate-600" style="width:8%; text-align:center !important;">${escapeHtml(helperFormatted)}</td>
+                            <td style="width:7%;">${scopeBadge}</td>
+                            <td class="report-multiline font-medium text-slate-900" style="width:24%;">${escapeHtml(r.destination)}</td>
+                            <td style="width:11%;" class="report-num text-slate-600">${escapeHtml(r.startTime)} ~ ${escapeHtml(r.endTime)}</td>
+                            <td class="report-multiline text-slate-800" style="width:15%;">${escapeHtml(r.itemText || '-')}</td>
+                            <td style="width:8%; text-align:left;" class="text-[10.5px] text-slate-500">${escapeHtml(r.notes)}</td>
+                        </tr>`;
+                }).join('');
+            }
+
+            renderReportKpiCards([
+                { label: '금일 납품회차', value: `${rows.length}건`, valueClass: 'text-emerald-600', icon: '📦' },
+                { label: '총 납품처', value: `${uniquePlaces.size}곳`, icon: '📍' },
+                { label: '관내 / 관외', value: `${inAreaCount} / ${outAreaCount}건`, icon: '🗺️' },
+                { label: '투입 차량', value: `${new Set(rows.map(r => r.vehicleName).filter(Boolean)).size}대`, icon: '🚚' }
+            ]);
+
+            return `
+                <div>
+                    ${buildReportHeaderHtml('납품일지', 'DAILY DELIVERY LOG', targetDate, true)}
+                    <table class="report-table">
+                        <thead>
+                            <tr>
+                                <th rowspan="2">No</th><th rowspan="2">납품차량</th><th colspan="2">납품인력</th>
+                                <th rowspan="2">지역</th><th rowspan="2">납품처</th><th rowspan="2">납품시간</th>
+                                <th rowspan="2">품목 및 수량</th><th rowspan="2">비고</th>
+                            </tr>
+                            <tr><th>운전</th><th>보조</th></tr>
+                        </thead>
+                        <tbody>${bodyHtml}</tbody>
+                    </table>
+                    ${buildReportFooterHtml(`총 납품 ${rows.length}건 · 납품처 ${uniquePlaces.size}곳 (관내 ${inAreaCount} / 관외 ${outAreaCount})`)}
+                </div>`;
+        }
+
+        function buildTripRegisterHtml(allData, targetMonth, mode) {
+            const monthLabel = formatMonthTitle(targetMonth);
+            const filtered = allData
+                .filter(r => {
+                    if (!r.tripDate || !r.tripDate.startsWith(targetMonth)) return false;
+                    if (mode === 'trip') return r.category !== '납품' && r.purpose !== '납품';
+                    if (mode === 'branch') return (r.destination || '').includes('본점') || (r.destination || '').includes('분점') || r.category === '본/분점이동';
+                    return true;
+                })
+                .sort((a, b) => a.tripDate.localeCompare(b.tripDate) || (a.startTime || '').localeCompare(b.startTime || ''));
+
+            const isBranch = mode === 'branch';
+            const titleText = isBranch ? '출장대장 (본점↔분점)' : (mode === 'all' ? '전체 출장대장' : '출장대장 (납품 제외)');
+            const engSub = isBranch ? 'MONTHLY BRANCH TRANSFER REGISTER' : (mode === 'all' ? 'MONTHLY ALL BUSINESS TRIP REGISTER' : 'MONTHLY BUSINESS TRIP REGISTER');
+
+            let totalMin = 0;
+            const staffSet = new Set();
+            let outAreaCount = 0;
+            filtered.forEach(r => {
+                totalMin += calcDurationMinutes(r.startTime, r.endTime);
+                if (r.userName) staffSet.add(r.userName);
+                if (r.scope === '관외') outAreaCount++;
+            });
+            const totalHoursLabel = `${Math.floor(totalMin / 60)}시간 ${String(totalMin % 60).padStart(2, '0')}분`;
+
+            let bodyHtml = '';
+            if (filtered.length === 0) {
+                bodyHtml = `<tr><td colspan="${isBranch ? 8 : 11}" style="padding:36px; color:#94a3b8; font-weight:500;">${escapeHtml(monthLabel)}에 해당하는 출장 기록이 없습니다.</td></tr>`;
+            } else {
+                bodyHtml = filtered.map(r => {
+                    const scopeBadge = (r.scope === '관외')
+                        ? '<span class="inline-block px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold">관외</span>'
+                        : '<span class="inline-block px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-semibold">관내</span>';
+                    const purposeHtml = r.purpose === '납품'
+                        ? '<span class="inline-block px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10.5px] font-bold">납품</span>'
+                        : escapeHtml(r.purpose);
+                    return `
+                        <tr>
+                            <td style="width:10%;" class="report-num font-semibold text-slate-700">${escapeHtml(r.tripDate)}</td>
+                            <td style="width:6%;">${scopeBadge}</td>
+                            <td style="width:7%;" class="font-bold text-slate-900">${escapeHtml(r.userName)}</td>
+                            <td style="width:11%;" class="report-num text-slate-600">${escapeHtml(r.startTime)} ~ ${escapeHtml(r.endTime)}</td>
+                            <td style="width:9%;" class="report-num font-semibold text-blue-700">${escapeHtml(calcDurationText(r.startTime, r.endTime))}</td>
+                            <td class="report-multiline font-medium text-slate-900" style="width:${isBranch ? '24%' : '19%'};">${escapeHtml(r.destination)}</td>
+                            <td class="report-multiline text-slate-700" style="width:${isBranch ? '22%' : '17%'};">${purposeHtml}</td>
+                            <td style="width:11%;" class="text-slate-700 font-medium">${escapeHtml(getTravelMethodText(r))}</td>
+                            ${isBranch ? '' : '<td style="width:7%;"></td><td style="width:5%;"></td><td style="width:5%;"></td>'}
+                        </tr>`;
+                }).join('');
+            }
+
+            renderReportKpiCards([
+                { label: '조회월 총 건수', value: `${filtered.length}건`, valueClass: 'text-blue-600', icon: '📋' },
+                { label: '총 출장시간', value: totalHoursLabel, icon: '⏱️' },
+                { label: '참여 직원 수', value: `${staffSet.size}명`, icon: '👥' },
+                { label: '관외 출장', value: `${outAreaCount}건`, valueClass: outAreaCount > 0 ? 'text-amber-600' : 'text-slate-600', icon: '🗺️' }
+            ]);
+
+            return `
+                <div>
+                    ${buildReportHeaderHtml(titleText, engSub, monthLabel, false)}
+                    <table class="report-table">
+                        <thead>
+                            <tr>
+                                <th rowspan="2">날짜</th><th rowspan="2">종별</th><th rowspan="2">성명</th>
+                                <th rowspan="2">출장시간</th><th rowspan="2">소요시간</th><th rowspan="2">출장지(지역명)</th>
+                                <th rowspan="2">출장목적</th><th rowspan="2">출장방법</th>
+                                ${isBranch ? '' : '<th rowspan="2">관련문서</th><th colspan="2">전자결재</th>'}
+                            </tr>
+                            ${isBranch ? '' : '<tr><th>신청</th><th>복명</th></tr>'}
+                        </thead>
+                        <tbody>${bodyHtml}</tbody>
+                    </table>
+                    ${buildReportFooterHtml(`${monthLabel} ${titleText} · 총 ${filtered.length}건 · 누적 출장시간 ${totalHoursLabel}`)}
+                </div>`;
+        }
+
+        function printCurrentReport() {
+            window.print();
+        }
+
+        // ==========================================
+        // 커스텀 확인 모달
+        // ==========================================
+        function openCustomConfirm(titleText, descText, onConfirm, confirmLabel = '확인') {
+            const modal = document.getElementById('confirmModal');
+            document.getElementById('modalTitle').textContent = titleText;
+            document.getElementById('modalDesc').textContent = descText;
+            const btn = document.getElementById('modalConfirmBtn');
+            btn.textContent = confirmLabel;
+            btn.onclick = () => {
+                closeConfirmModal();
+                if (typeof onConfirm === 'function') onConfirm();
+            };
+            modal.classList.remove('hidden');
+        }
+
+        function openConfirmModal(action, targetId) {
+            pendingConfirmAction = { action, targetId };
+            if (action === 'clearAll') {
+                openCustomConfirm(
+                    '전체 기록 삭제',
+                    '스마트폰에 저장된 모든 로컬 기록을 삭제하시겠습니까? (시트 전송분 유지)',
+                    executeConfirmAction,
+                    '전체 삭제'
+                );
+            } else {
+                openCustomConfirm(
+                    '기록 삭제',
+                    '선택한 출장·운행 기록을 삭제하시겠습니까?',
+                    executeConfirmAction,
+                    '삭제하기'
+                );
+            }
+        }
+
+        function closeConfirmModal() {
+            pendingConfirmAction = null;
+            document.getElementById('confirmModal').classList.add('hidden');
+        }
+
+        function executeConfirmAction() {
+            if (!pendingConfirmAction) return;
+            const { action, targetId } = pendingConfirmAction;
+            if (action === 'clearAll') {
+                saveRecords([]);
+                renderHistory();
+                showToast('모든 로컬 기록이 삭제되었습니다.');
+            } else if (action === 'deleteOne') {
+                saveRecords(getRecords().filter(r => r.id !== targetId));
+                renderHistory();
+                showToast('기록이 삭제되었습니다.');
+            }
+        }
+    </script>
+</body>
+</html>
